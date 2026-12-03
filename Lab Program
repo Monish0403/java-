@@ -1,0 +1,165 @@
+File name:** `LabProgram7.java` *(inside package `com.vvce`)*
+
+* **Analysis:** Demonstrates Hierarchical Inheritance (`Person1` → `Employee1`, `Student1`, `Offspring`) and Multilevel Inheritance (`Animal` → `Reptile` → `Snake`)[span_6](start_span)[span_6](end_span)[span_7](start_span)[span_7](end_span)[span_8](start_span)[span_8](end_span)[span_9](start_span)[span_9](end_span).
+* **Fixes applied for Eclipse:** Added the missing `main` method inside `public class LabProgram7` so you can run it, standardized `Person1` naming, and fixed `eat()` to print `" is eating."` instead of `" is sleeping."`[span_10](start_span)[span_10](end_span)[span_11](start_span)[span_11](end_span)[span_12](start_span)[span_12](end_span).
+
+```java
+package com.vvce;
+
+import java.util.Scanner;
+
+public class LabProgram7 {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.println("--- Enter Employee Details ---");
+        Employee1 emp = new Employee1();
+        emp.getEmployeeDetails(sc);
+        emp.displayEmployee();
+
+        System.out.println("\n--- Enter Student Details ---");
+        Student1 stu = new Student1();
+        stu.getStudentDetails(sc);
+        stu.displayStudent();
+
+        System.out.println("\n--- Enter Offspring Details ---");
+        Offspring off = new Offspring();
+        off.getOffspringDetails(sc);
+        off.displayOffspring();
+
+        System.out.println("\n--- Enter Snake Details ---");
+        Snake snake = new Snake();
+        snake.getSnakeDetails(sc);
+        snake.displaySnake();
+        snake.eat();
+        snake.sleep();
+
+        sc.close();
+    }
+}
+
+class Person1 {
+    String name;
+    int age;
+
+    void getPersonDetails(Scanner sc) {
+        System.out.println("Enter name:");
+        name = sc.nextLine();
+
+        System.out.println("Enter Age:");
+        age = sc.nextInt();
+        sc.nextLine();
+    }
+
+    void displayPerson() {
+        System.out.println("Name: " + name);
+        System.out.println("Age: " + age);
+    }
+}
+
+class Employee1 extends Person1 {
+    int employeeId;
+    double salary;
+
+    void getEmployeeDetails(Scanner sc) {
+        getPersonDetails(sc);
+        System.out.print("Enter Employee ID: ");
+        employeeId = sc.nextInt();
+        System.out.print("Enter Salary: ");
+        salary = sc.nextDouble();
+        sc.nextLine();
+    }
+
+    void displayEmployee() {
+        displayPerson();
+        System.out.println("Employee ID: " + employeeId);
+        System.out.println("Salary: " + salary);
+    }
+}
+
+class Student1 extends Person1 {
+    int studentId;
+    String course;
+
+    void getStudentDetails(Scanner sc) {
+        getPersonDetails(sc);
+        System.out.print("Enter Student ID: ");
+        studentId = sc.nextInt();
+        sc.nextLine();
+        System.out.println("Enter Course:");
+        course = sc.nextLine();
+    }
+
+    void displayStudent() {
+        displayPerson();
+        System.out.println("Student ID: " + studentId);
+        System.out.println("Course: " + course);
+    }
+}
+
+class Offspring extends Person1 {
+    String school;
+
+    void getOffspringDetails(Scanner sc) {
+        getPersonDetails(sc);
+        System.out.print("Enter School Name: ");
+        school = sc.nextLine();
+    }
+
+    void displayOffspring() {
+        displayPerson();
+        System.out.println("School: " + school);
+    }
+}
+
+class Animal {
+    String name;
+
+    void getAnimalDetails(Scanner sc) {
+        System.out.print("Enter Animal Name: ");
+        name = sc.nextLine();
+    }
+
+    void eat() {
+        System.out.println(name + " is eating.");
+    }
+
+    void sleep() {
+        System.out.println(name + " is sleeping.");
+    }
+}
+
+class Reptile extends Animal {
+    boolean coldBlooded;
+
+    void getReptileDetails(Scanner sc) {
+        getAnimalDetails(sc);
+        System.out.print("Is it cold-blooded? (true/false): ");
+        coldBlooded = sc.nextBoolean();
+        sc.nextLine();
+    }
+
+    void displayReptile() {
+        System.out.println("Animal Name: " + name);
+        System.out.println("Cold-blooded: " + coldBlooded);
+    }
+}
+
+class Snake extends Reptile {
+    boolean poisonous;
+
+    void getSnakeDetails(Scanner sc) {
+        getReptileDetails(sc);
+        System.out.println("Is it poisonous? (true/false):");
+        poisonous = sc.nextBoolean();
+        sc.nextLine();
+    }
+
+    void displaySnake() {
+        displayReptile();
+        System.out.println("Poisonous: " + poisonous);
+    }
+}
+```[span_13](start_span)[span_13](end_span)[span_14](start_span)[span_14](end_span)[span_15](start_span)[span_15](end_span)[span_16](start_span)[span_16](end_span)
+
+---
