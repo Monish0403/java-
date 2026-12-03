@@ -1,0 +1,313 @@
+package com.vvce;
+
+public class Labprogram6 {
+    public static void main(String[] args) {
+        CustomObject s10 = CustomObject.getInstance("a");
+        CustomObject s2 = CustomObject.getInstance("m");
+        CustomObject s30 = CustomObject.getInstance("n");
+        CustomObject s7 = CustomObject.getInstance("d");
+        CustomObject s6 = CustomObject.getInstance("c");
+        CustomObject s8 = CustomObject.getInstance("z");
+        CustomObject s9 = CustomObject.getInstance("x");
+        CustomObject s18 = CustomObject.getInstance("I");
+        CustomObject s19 = CustomObject.getInstance("g");
+        CustomObject s60 = CustomObject.getInstance("w");
+
+        // 11th object - creation not allowed
+        CustomObject s11 = CustomObject.getInstance("q");
+
+        System.out.println("\nOrder of Creation: "
+                + CustomObject.creationOrder(s30) + "\n----");
+
+        System.out.println("Order of Creation: "
+                + CustomObject.creationOrder(s11) + "\n----");
+
+        System.out.println("\nObjects in Creation Order:");
+        CustomObject.printContentByOrder();
+    }
+}
+
+class CustomObject {
+    private static CustomObject arr[] = new CustomObject[10];
+    private static int ind = 0;
+    private String objName;
+
+    private CustomObject(String objName) {
+        this.objName = objName;
+    }
+
+    public static CustomObject getInstance(String name) {
+        if (ind < 10) {
+            CustomObject newInstance = new CustomObject(name);
+            arr[ind] = newInstance;
+            ind++;
+            return newInstance;
+        } else {
+            System.out.println("Object can't be created");
+            return null;
+        }
+    }
+
+    public static int creationOrder(CustomObject obj) {
+        if (obj == null) {
+            System.out.println("Object is NULL");
+            return -1;
+        }
+        for (int i = 0; i < ind; i++) {
+            if (arr[i] == obj) {
+                return i + 1;
+            }
+        }
+        return -1;
+    }
+
+    public static void printContentByOrder() {
+        for (int i = 0; i < ind; i++) {
+            System.out.println("Object Name: "
+                    + arr[i].getName()
+                    + " is at order " + (i + 1));
+        }
+    }
+
+    public String getName() {
+        return this.objName;
+    }
+}
+```[span_3](start_span)[span_3](end_span)[span_4](start_span)[span_4](end_span)[span_5](start_span)[span_5](end_span)
+
+---
+
+### 2. Lab Program 7 — Inheritance
+**File name:** `LabProgram7.java` *(inside package `com.vvce`)*
+
+* **Analysis:** Demonstrates Hierarchical Inheritance (`Person1` → `Employee1`, `Student1`, `Offspring`) and Multilevel Inheritance (`Animal` → `Reptile` → `Snake`)[span_6](start_span)[span_6](end_span)[span_7](start_span)[span_7](end_span)[span_8](start_span)[span_8](end_span)[span_9](start_span)[span_9](end_span).
+* **Fixes applied for Eclipse:** Added the missing `main` method inside `public class LabProgram7` so you can run it, standardized `Person1` naming, and fixed `eat()` to print `" is eating."` instead of `" is sleeping."`[span_10](start_span)[span_10](end_span)[span_11](start_span)[span_11](end_span)[span_12](start_span)[span_12](end_span).
+
+```java
+package com.vvce;
+
+import java.util.Scanner;
+
+public class LabProgram7 {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.println("--- Enter Employee Details ---");
+        Employee1 emp = new Employee1();
+        emp.getEmployeeDetails(sc);
+        emp.displayEmployee();
+
+        System.out.println("\n--- Enter Student Details ---");
+        Student1 stu = new Student1();
+        stu.getStudentDetails(sc);
+        stu.displayStudent();
+
+        System.out.println("\n--- Enter Offspring Details ---");
+        Offspring off = new Offspring();
+        off.getOffspringDetails(sc);
+        off.displayOffspring();
+
+        System.out.println("\n--- Enter Snake Details ---");
+        Snake snake = new Snake();
+        snake.getSnakeDetails(sc);
+        snake.displaySnake();
+        snake.eat();
+        snake.sleep();
+
+        sc.close();
+    }
+}
+
+class Person1 {
+    String name;
+    int age;
+
+    void getPersonDetails(Scanner sc) {
+        System.out.println("Enter name:");
+        name = sc.nextLine();
+
+        System.out.println("Enter Age:");
+        age = sc.nextInt();
+        sc.nextLine();
+    }
+
+    void displayPerson() {
+        System.out.println("Name: " + name);
+        System.out.println("Age: " + age);
+    }
+}
+
+class Employee1 extends Person1 {
+    int employeeId;
+    double salary;
+
+    void getEmployeeDetails(Scanner sc) {
+        getPersonDetails(sc);
+        System.out.print("Enter Employee ID: ");
+        employeeId = sc.nextInt();
+        System.out.print("Enter Salary: ");
+        salary = sc.nextDouble();
+        sc.nextLine();
+    }
+
+    void displayEmployee() {
+        displayPerson();
+        System.out.println("Employee ID: " + employeeId);
+        System.out.println("Salary: " + salary);
+    }
+}
+
+class Student1 extends Person1 {
+    int studentId;
+    String course;
+
+    void getStudentDetails(Scanner sc) {
+        getPersonDetails(sc);
+        System.out.print("Enter Student ID: ");
+        studentId = sc.nextInt();
+        sc.nextLine();
+        System.out.println("Enter Course:");
+        course = sc.nextLine();
+    }
+
+    void displayStudent() {
+        displayPerson();
+        System.out.println("Student ID: " + studentId);
+        System.out.println("Course: " + course);
+    }
+}
+
+class Offspring extends Person1 {
+    String school;
+
+    void getOffspringDetails(Scanner sc) {
+        getPersonDetails(sc);
+        System.out.print("Enter School Name: ");
+        school = sc.nextLine();
+    }
+
+    void displayOffspring() {
+        displayPerson();
+        System.out.println("School: " + school);
+    }
+}
+
+class Animal {
+    String name;
+
+    void getAnimalDetails(Scanner sc) {
+        System.out.print("Enter Animal Name: ");
+        name = sc.nextLine();
+    }
+
+    void eat() {
+        System.out.println(name + " is eating.");
+    }
+
+    void sleep() {
+        System.out.println(name + " is sleeping.");
+    }
+}
+
+class Reptile extends Animal {
+    boolean coldBlooded;
+
+    void getReptileDetails(Scanner sc) {
+        getAnimalDetails(sc);
+        System.out.print("Is it cold-blooded? (true/false): ");
+        coldBlooded = sc.nextBoolean();
+        sc.nextLine();
+    }
+
+    void displayReptile() {
+        System.out.println("Animal Name: " + name);
+        System.out.println("Cold-blooded: " + coldBlooded);
+    }
+}
+
+class Snake extends Reptile {
+    boolean poisonous;
+
+    void getSnakeDetails(Scanner sc) {
+        getReptileDetails(sc);
+        System.out.println("Is it poisonous? (true/false):");
+        poisonous = sc.nextBoolean();
+        sc.nextLine();
+    }
+
+    void displaySnake() {
+        displayReptile();
+        System.out.println("Poisonous: " + poisonous);
+    }
+}
+```[span_13](start_span)[span_13](end_span)[span_14](start_span)[span_14](end_span)[span_15](start_span)[span_15](end_span)[span_16](start_span)[span_16](end_span)
+
+---
+
+### 3. Lab Program VIII — Factory Method Design Pattern
+**File name:** `FactoryMethod.java` *(inside package `com.vvce`)*
+
+* **Analysis:** Implements the Factory Design Pattern using a `Car` interface and a `CarFactory` class to instantiate `SedanCar`, `SUVCar`, and `HatchBackCar` objects[span_17](start_span)[span_17](end_span)[span_18](start_span)[span_18](end_span).
+* **Fixes applied for Eclipse:** Expanded `S.O.P` to `System.out.println`, corrected `equalIgnoreCase` to `equalsIgnoreCase`, and fixed the `"HactchBack"` typo[span_19](start_span)[span_19](end_span)[span_20](start_span)[span_20](end_span).
+
+```java
+package com.vvce;
+
+public class FactoryMethod {
+    public static void main(String[] args) {
+        Car c1 = CarFactory.getCar("Sedan");
+        c1.displaySpecifications();
+
+        Car c2 = CarFactory.getCar("SUV");
+        c2.displaySpecifications();
+
+        Car c3 = CarFactory.getCar("HatchBack");
+        c3.displaySpecifications();
+    }
+}
+
+interface Car {
+    void displaySpecifications();
+}
+
+class SedanCar implements Car {
+    public void displaySpecifications() {
+        System.out.println("Sedan Car: Comfortable, 4 doors, good mileage.");
+    }
+}
+
+class SUVCar implements Car {
+    public void displaySpecifications() {
+        System.out.println("SUV Car: Spacious, high ground clearance, suitable for off-road.");
+    }
+}
+
+class HatchBackCar implements Car {
+    public void displaySpecifications() {
+        System.out.println("HatchBack Car: Compact, economical, city-friendly.");
+    }
+}
+
+class CarFactory {
+    public static Car getCar(String carType) {
+        if (carType == null) {
+            return null;
+        }
+        if (carType.equalsIgnoreCase("Sedan")) {
+            return new SedanCar();
+        } else if (carType.equalsIgnoreCase("SUV")) {
+            return new SUVCar();
+        } else if (carType.equalsIgnoreCase("HatchBack")) {
+            return new HatchBackCar();
+        }
+        return null;
+    }
+}
+```[span_21](start_span)[span_21](end_span)[span_22](start_span)[span_22](end_span)
+
+---
+
+### How to Run in Eclipse
+1. Right-click `src` → **New** → **Package** → name it `com.vvce`.
+2. Right-click `com.vvce` → **New** → **Class** → create `Labprogram6`, `LabProgram7`, and `FactoryMethod` one by one and paste the respective code.
+3. Open any file, right-click inside the editor → **Run As** → **Java Application**.
