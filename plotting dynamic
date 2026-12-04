@@ -1,0 +1,103 @@
+Prioritize a high data-to-ink ratio by stripping away unnecessary gridlines, borders, 
+and clutter so the viewer's focus stays entirely on the data's trend.
+
+To build a dynamic chart, store your incoming data in a Pandas DataFrame and use Matplotlib's 
+`FuncAnimation` (from `matplotlib.animation`) to refresh the visual at a set millisecond interval.
+Initialize your figure, axes, and plot line once, then write an `update()` function that pulls new DataFrame values,
+modifies the line with `set_data()`, and recalculates the axis bounds using `ax.relim()` and `ax.autoscale_view()`.
+Updating existing plot objects rather
+than clearing and redrawing the entire figure keeps animations smooth and memory-efficient.
+
+Here is a complete C program implementing **Breadth-First Search (BFS)** using an adjacency matrix and an array-based queue:
+
+```c
+#include <stdio.h>
+#define MAX 20
+
+int adj[MAX][MAX];
+int visited[MAX];
+int queue[MAX];
+int front = -1, rear = -1;
+
+void enqueue(int vertex) {
+    if (rear == MAX - 1) return;
+    if (front == -1) front = 0;
+    queue[++rear] = vertex;
+}
+
+int dequeue() {
+    if (front == -1 || front > rear) return -1;
+    return queue[front++];
+}
+
+void bfs(int start, int n) {
+    int i, current;
+
+    visited[start] = 1;
+    enqueue(start);
+
+    printf("BFS Traversal: ");
+    while (front != -1 && front <= rear) {
+        current = dequeue();
+        printf("%d ", current);
+
+        for (i = 0; i < n; i++) {
+            if (adj[current][i] == 1 && !visited[i]) {
+                visited[i] = 1;
+                enqueue(i);
+            }
+        }
+    }
+    printf("\n");
+}
+
+int main() {
+    int n, i, j, start;
+
+    printf("Enter the number of vertices: ");
+    scanf("%d", &n);
+
+    printf("Enter the adjacency matrix (%dx%d):\n", n, n);
+    for (i = 0; i < n; i++) {
+        visited[i] = 0;
+        for (j = 0; j < n; j++) {
+            scanf("%d", &adj[i][j]);
+        }
+    }
+
+    printf("Enter the starting vertex (0 to %d): ", n - 1);
+    scanf("%d", &start);
+
+    bfs(start, n);
+
+    return 0;
+}
+
+```
+
+### Sample Input & Output
+
+**Input:**
+
+```text
+Enter the number of vertices: 4
+Enter the adjacency matrix (4x4):
+0 1 1 0
+1 0 0 1
+1 0 0 1
+0 1 1 0
+Enter the starting vertex (0 to 3): 0
+
+```
+
+**Output:**
+
+```text
+BFS Traversal: 0 1 2 3
+
+```
+
+### Complexity
+
+* **Time Complexity:** $O(V^2)$ for the adjacency matrix representation (where $V$ is the number of vertices).
+* **Space Complexity:** $O(V)$ for the `visited` array and `queue`.
