@@ -1,0 +1,667 @@
+package project;
+
+import javax.swing.*;
+import javax.swing.border.*;
+import javax.swing.table.*;
+import java.awt.*;
+import java.awt.geom.*;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+
+public class SmartBusTracking extends JFrame {
+
+    Color bg = new Color(15,23,42);
+    Color side = new Color(11,18,35);
+    Color panel = new Color(25,35,55);
+    Color blue = new Color(59,130,246);
+    Color white = new Color(235,241,250);
+    Color muted = new Color(155,170,195);
+
+    CardLayout layout = new CardLayout();
+    JPanel pages = new JPanel(layout);
+
+    DefaultTableModel model;
+    JTable table;
+
+    JLabel total, active, delayed, status, eta;
+    JLabel clock;
+
+    JTextField from, to, mapFrom, mapTo;
+
+    MapPanel map;
+    Timer animation;
+    int progress = 0;
+
+    String[] columns = {
+        "Bus Number","Driver","Route","Arrival","Status"
+    };
+
+    public SmartBusTracking() {
+
+        setTitle("Smart Bus Tracking System");
+        setSize(1200,750);
+        setMinimumSize(new Dimension(950,600));
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
+
+        model = new DefaultTableModel(columns,0);
+
+        model.addRow(new Object[]{"KA 09 AB 1234","Ramesh","Mysuru - Madikeri","09:30 AM","Active"});
+        model.addRow(new Object[]{"KA 09 CD 5678","Suresh","Mysuru - Bengaluru","10:15 AM","Delayed"});
+        model.addRow(new Object[]{"KA 09 EF 9012","Mahesh","Mysuru - Mangaluru","11:00 AM","Active"});
+        model.addRow(new Object[]{"KA 09 GH 3456","Kiran","Mysuru - Hassan","11:45 AM","Inactive"});
+
+        add(sidebar(),BorderLayout.WEST);
+
+        pages.add(dashboard(),"Dashboard");
+        pages.add(directory(),"Bus Directory");
+        pages.add(routeSearch(),"Route Search");
+        pages.add(tracking(),"Map Tracking");
+        pages.add(fleet(),"Fleet Operations");
+
+        add(pages,BorderLayout.CENTER);
+
+        updateStats();
+
+        Timer t = new Timer(1000,e ->
+            clock.setText(time())
+        );
+        t.start();
+
+        animation = new Timer(60,e -> {
+            if(progress < 1000) {
+                progress += 2;
+                map.repaint();
+                eta.setText((1000-progress)/50+" minutes");
+            } else {
+                animation.stop();
+                status.setText("Arrived");
+                eta.setText("Arrived");
+            }
+        });
+
+        setVisible(true);
+    }
+
+    String time() {
+        return LocalTime.now().format(
+            DateTimeFormatter.ofPattern("hh:mm:ss a")
+        );
+    }
+
+    // COMMON METHODS
+
+    JLabel label(String text,int size) {
+        JLabel l = new JLabel(text);
+        l.setForeground(white);
+        l.setFont(new Font("Arial",Font.BOLD,size));
+        return l;
+    }
+
+    JButton button(String text) {
+        JButton b = new JButton(text);
+        b.setBackground(blue);
+        b.setForeground(Color.WHITE);
+        b.setFocusPainted(false);
+        b.setFont(new Font("Arial",Font.BOLD,13));
+        b.setBorder(new EmptyBorder(12,18,12,18));
+        return b;
+    }
+
+    JTextField field() {
+        JTextField f = new JTextField();
+        f.setBackground(bg);
+        f.setForeground(white);
+        f.setCaretColor(Color.WHITE);
+        f.setBorder(new CompoundBorder(
+            new LineBorder(new Color(65,80,105)),
+            new EmptyBorder(10,10,10,10)
+        ));
+        f.setMaximumSize(new Dimension(Integer.MAX_VALUE,42));
+        return f;
+    }
+
+    JPanel page(String title,String subtitle) {
+        JPanel p = new JPanel(new BorderLayout(0,20));
+        p.setBackground(bg);
+        p.setBorder(new EmptyBorder(25,30,25,30));
+
+        JPanel h = new JPanel(new BorderLayout());
+        h.setOpaque(false);
+
+        JPanel names = new JPanel(new GridLayout(2,1,0,5));
+        names.setOpaque(false);
+        names.add(label(title,26));
+
+        JLabel sub = new JLabel(subtitle);
+        sub.setForeground(muted);
+        names.add(sub);
+
+        clock = new JLabel(time());
+        clock.setForeground(blue);
+
+        h.add(names,BorderLayout.WEST);
+        h.add(clock,BorderLayout.EAST);
+
+        p.add(h,BorderLayout.NORTH);
+        return p;
+    }
+
+    JPanel sidebar() {
+        JPanel s = new JPanel();
+        s.setPreferredSize(new Dimension(220,0));
+        s.setBackground(side);
+        s.setLayout(new BoxLayout(s,BoxLayout.Y_AXIS));
+        s.setBorder(new EmptyBorder(25,15,20,15));
+
+        s.add(label(" SMART BUS",22));
+        s.add(Box.createVerticalStrut(5));
+
+        JLabel sub = new JLabel(" TRANSPORT MANAGEMENT");
+        sub.setForeground(muted);
+        s.add(sub);
+        s.add(Box.createVerticalStrut(45));
+
+        String[] menus = {
+            "Dashboard","Bus Directory","Route Search",
+            "Map Tracking","Fleet Operations"
+        };
+
+        for(String name:menus) {
+            JButton b = new JButton(name);
+            b.setMaximumSize(new Dimension(200,45));
+            b.setAlignmentX(Component.LEFT_ALIGNMENT);
+            b.setBackground(side);
+            b.setForeground(white);
+            b.setBorder(new EmptyBorder(12,15,12,10));
+            b.setHorizontalAlignment(SwingConstants.LEFT);
+            b.setFocusPainted(false);
+            b.addActionListener(e -> layout.show(pages,name));
+            s.add(b);
+            s.add(Box.createVerticalStrut(8));
+        }
+
+        s.add(Box.createVerticalGlue());
+        s.add(new JLabel("SMART TRANSPORT SYSTEM"));
+        return s;
+    }
+
+    JPanel card(String title,JLabel value,Color color) {
+        JPanel p = new JPanel(new GridLayout(2,1,5,5));
+        p.setBackground(panel);
+        p.setBorder(new EmptyBorder(18,18,18,18));
+
+        JLabel t = new JLabel(title);
+        t.setForeground(muted);
+        t.setFont(new Font("Arial",Font.BOLD,12));
+
+        value.setForeground(color);
+        value.setFont(new Font("Arial",Font.BOLD,30));
+
+        p.add(t);
+        p.add(value);
+        return p;
+    }
+
+    // BUS TABLE
+
+    JPanel tablePanel() {
+        JPanel p = new JPanel(new BorderLayout());
+        p.setBackground(panel);
+        p.setBorder(new EmptyBorder(15,15,15,15));
+
+        table = new JTable(model);
+        table.setRowHeight(40);
+        table.setBackground(panel);
+        table.setForeground(white);
+        table.setGridColor(new Color(48,62,85));
+        table.setSelectionBackground(blue);
+
+        table.getTableHeader().setBackground(side);
+        table.getTableHeader().setForeground(white);
+        table.getTableHeader().setPreferredSize(new Dimension(0,40));
+
+        JScrollPane sp = new JScrollPane(table);
+        sp.getViewport().setBackground(panel);
+        p.add(sp);
+
+        return p;
+    }
+
+    // DASHBOARD
+
+    JPanel dashboard() {
+        JPanel p = page("Dashboard","Welcome to Smart Bus Tracking System");
+
+        JPanel content = new JPanel(new BorderLayout(0,25));
+        content.setOpaque(false);
+
+        JPanel cards = new JPanel(new GridLayout(1,3,15,0));
+        cards.setOpaque(false);
+
+        total = new JLabel("0");
+        active = new JLabel("0");
+        delayed = new JLabel("0");
+
+        cards.add(card("TOTAL BUSES",total,blue));
+        cards.add(card("ACTIVE BUSES",active,new Color(34,197,94)));
+        cards.add(card("DELAYED BUSES",delayed,Color.ORANGE));
+
+        content.add(cards,BorderLayout.NORTH);
+        content.add(tablePanel(),BorderLayout.CENTER);
+
+        p.add(content);
+        return p;
+    }
+
+    void updateStats() {
+        int a=0,d=0;
+
+        for(int i=0;i<model.getRowCount();i++) {
+            String s=model.getValueAt(i,4).toString();
+            if(s.equals("Active")) a++;
+            if(s.equals("Delayed")) d++;
+        }
+
+        total.setText(""+model.getRowCount());
+        active.setText(""+a);
+        delayed.setText(""+d);
+    }
+
+    // BUS DIRECTORY
+
+    JPanel directory() {
+        JPanel p=page("Bus Directory","View registered buses");
+        p.add(tablePanel(),BorderLayout.CENTER);
+        return p;
+    }
+
+    // ROUTE SEARCH
+
+    JPanel routeSearch() {
+        JPanel p=page("Route Search","Find buses for your journey");
+
+        JPanel box=formBox();
+
+        from=field();
+        to=field();
+
+        JTextArea result=new JTextArea(8,30);
+        result.setEditable(false);
+        result.setBackground(bg);
+        result.setForeground(white);
+        result.setBorder(new EmptyBorder(12,12,12,12));
+
+        JButton search=button("Search Buses");
+
+        addField(box,"Starting Point",from);
+        addField(box,"Destination",to);
+        box.add(search);
+        box.add(Box.createVerticalStrut(20));
+        box.add(new JScrollPane(result));
+
+        search.addActionListener(e -> {
+            String a=from.getText().trim();
+            String b=to.getText().trim();
+
+            if(a.isEmpty() || b.isEmpty()) {
+                JOptionPane.showMessageDialog(this,"Enter both locations");
+                return;
+            }
+
+            StringBuilder r=new StringBuilder();
+
+            for(int i=0;i<model.getRowCount();i++) {
+                String[] parts=model.getValueAt(i,2).toString().split("\\s*-\\s*");
+
+                if(parts.length==2 &&
+                   parts[0].equalsIgnoreCase(a) &&
+                   parts[1].equalsIgnoreCase(b)) {
+
+                    r.append("Bus: ").append(model.getValueAt(i,0))
+                     .append("\nDriver: ").append(model.getValueAt(i,1))
+                     .append("\nArrival: ").append(model.getValueAt(i,3))
+                     .append("\nStatus: ").append(model.getValueAt(i,4))
+                     .append("\n\n");
+                }
+            }
+
+            result.setText(r.length()==0 ?
+                "No matching bus found." : r.toString());
+        });
+
+        p.add(box);
+        return p;
+    }
+
+    // MAP TRACKING
+
+    JPanel tracking() {
+        JPanel p=page("Live Bus Tracking","Animated route and bus monitoring");
+
+        JPanel content=new JPanel(new BorderLayout(0,12));
+        content.setOpaque(false);
+
+        JPanel search=new JPanel(new GridLayout(1,5,10,0));
+        search.setBackground(panel);
+        search.setBorder(new EmptyBorder(15,15,15,15));
+
+        mapFrom=field();
+        mapTo=field();
+
+        mapFrom.setText("Mysuru");
+        mapTo.setText("Madikeri");
+
+        search.add(fieldBox("FROM",mapFrom));
+        search.add(fieldBox("TO",mapTo));
+
+        JButton find=button("Find Route");
+        search.add(find);
+
+        search.add(label("KA 09 AB 1234",12));
+        search.add(label("● LIVE",12));
+
+        map=new MapPanel();
+        map.setPreferredSize(new Dimension(700,350));
+
+        JPanel bottom=new JPanel(new BorderLayout());
+        bottom.setBackground(panel);
+        bottom.setBorder(new EmptyBorder(12,15,12,15));
+
+        JPanel info=new JPanel(new GridLayout(1,2,20,0));
+        info.setOpaque(false);
+
+        status=label("Ready to track",14);
+        eta=label("20 minutes",14);
+
+        info.add(infoBox("BUS STATUS",status));
+        info.add(infoBox("ESTIMATED ARRIVAL",eta));
+
+        JPanel controls=new JPanel(new FlowLayout());
+        controls.setOpaque(false);
+
+        JButton start=button("START");
+        JButton pause=button("PAUSE");
+        JButton reset=button("RESET");
+
+        controls.add(start);
+        controls.add(pause);
+        controls.add(reset);
+
+        bottom.add(info,BorderLayout.NORTH);
+        bottom.add(controls,BorderLayout.SOUTH);
+
+        content.add(search,BorderLayout.NORTH);
+        content.add(map,BorderLayout.CENTER);
+        content.add(bottom,BorderLayout.SOUTH);
+
+        p.add(content);
+
+        find.addActionListener(e -> {
+            String a=mapFrom.getText().trim();
+            String b=mapTo.getText().trim();
+
+            if(a.isEmpty() || b.isEmpty() || a.equalsIgnoreCase(b)) {
+                JOptionPane.showMessageDialog(this,"Enter two different locations");
+                return;
+            }
+
+            animation.stop();
+            progress=0;
+            map.repaint();
+            map.setLocations(a,b);
+            status.setText("Route found");
+            eta.setText("20 minutes");
+        });
+
+        start.addActionListener(e -> {
+            if(progress>=1000) progress=0;
+            status.setText("Bus is moving");
+            animation.start();
+        });
+
+        pause.addActionListener(e -> {
+            animation.stop();
+            status.setText("Tracking paused");
+        });
+
+        reset.addActionListener(e -> {
+            animation.stop();
+            progress=0;
+            status.setText("Ready to track");
+            eta.setText("20 minutes");
+            map.repaint();
+        });
+
+        return p;
+    }
+
+    JPanel fieldBox(String title,JTextField f) {
+        JPanel p=new JPanel(new BorderLayout(0,5));
+        p.setOpaque(false);
+        p.add(label(title,11),BorderLayout.NORTH);
+        p.add(f);
+        return p;
+    }
+
+    JPanel infoBox(String title,JLabel value) {
+        JPanel p=new JPanel(new GridLayout(2,1,0,5));
+        p.setOpaque(false);
+        JLabel t=new JLabel(title);
+        t.setForeground(muted);
+        p.add(t);
+        p.add(value);
+        return p;
+    }
+
+    // ANIMATED MAP
+
+    class MapPanel extends JPanel {
+
+        String start="Mysuru",end="Madikeri";
+
+        int[][] points={
+            {8,78},{17,65},{26,70},{35,53},{45,59},
+            {54,40},{65,45},{75,27},{90,32}
+        };
+
+        void setLocations(String a,String b) {
+            start=a;
+            end=b;
+        }
+
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+
+            Graphics2D g2=(Graphics2D)g.create();
+
+            g2.setRenderingHint(
+                RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON
+            );
+
+            int w=getWidth(),h=getHeight();
+
+            g2.setColor(new Color(29,47,65));
+            g2.fillRect(0,0,w,h);
+
+            // MAP GRID
+
+            g2.setColor(new Color(43,62,81));
+
+            for(int x=0;x<w;x+=45) g2.drawLine(x,0,x,h);
+            for(int y=0;y<h;y+=45) g2.drawLine(0,y,w,y);
+
+            // ROADS
+
+            g2.setColor(new Color(68,85,103));
+            g2.setStroke(new BasicStroke(7));
+
+            g2.drawLine(0,h/4,w,h/2);
+            g2.drawLine(w/5,0,w/3,h);
+            g2.drawLine(w*3/5,0,w*4/5,h);
+
+            // ROUTE
+
+            Path2D path=new Path2D.Double();
+
+            for(int i=0;i<points.length;i++) {
+                int x=points[i][0]*w/100;
+                int y=points[i][1]*h/100;
+
+                if(i==0) path.moveTo(x,y);
+                else path.lineTo(x,y);
+            }
+
+            g2.setColor(blue);
+            g2.setStroke(new BasicStroke(5));
+            g2.draw(path);
+
+            // START AND DESTINATION
+
+            int sx=points[0][0]*w/100;
+            int sy=points[0][1]*h/100;
+
+            int ex=points[8][0]*w/100;
+            int ey=points[8][1]*h/100;
+
+            marker(g2,sx,sy,new Color(34,197,94));
+            marker(g2,ex,ey,Color.RED);
+
+            g2.setColor(Color.WHITE);
+            g2.setFont(new Font("Arial",Font.BOLD,12));
+
+            g2.drawString(start,sx,sy+25);
+            g2.drawString(end,ex-30,ey-20);
+
+            // BUS ANIMATION
+
+            double position=progress/1000.0*8;
+            int segment=Math.min((int)position,7);
+            double fraction=position-segment;
+
+            int x1=points[segment][0]*w/100;
+            int y1=points[segment][1]*h/100;
+            int x2=points[segment+1][0]*w/100;
+            int y2=points[segment+1][1]*h/100;
+
+            int bx=(int)(x1+(x2-x1)*fraction);
+            int by=(int)(y1+(y2-y1)*fraction);
+
+            g2.setColor(new Color(59,130,246,80));
+            g2.fillOval(bx-22,by-22,44,44);
+
+            g2.setColor(blue);
+            g2.fillRoundRect(bx-16,by-10,32,20,7,7);
+
+            g2.setColor(Color.WHITE);
+            g2.fillRect(bx-9,by-6,7,7);
+            g2.fillRect(bx+2,by-6,7,7);
+
+            g2.setFont(new Font("Arial",Font.BOLD,11));
+            g2.drawString("KA 09 AB 1234",bx-30,by-25);
+
+            g2.setFont(new Font("Arial",Font.BOLD,14));
+            g2.drawString("BUS ROUTE MAP",15,23);
+
+            g2.dispose();
+        }
+
+        void marker(Graphics2D g,int x,int y,Color c) {
+            g.setColor(c);
+            g.fillOval(x-8,y-8,16,16);
+            g.setColor(Color.WHITE);
+            g.drawOval(x-8,y-8,16,16);
+        }
+    }
+
+    // FLEET OPERATIONS
+
+    JPanel formBox() {
+        JPanel p=new JPanel();
+        p.setBackground(panel);
+        p.setBorder(new EmptyBorder(25,25,25,25));
+        p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));
+        return p;
+    }
+
+    void addField(JPanel p,String name,JTextField f) {
+        p.add(label(name,13));
+        p.add(Box.createVerticalStrut(7));
+        p.add(f);
+        p.add(Box.createVerticalStrut(18));
+    }
+
+    JPanel fleet() {
+        JPanel p=page("Fleet Operations","Manage registered buses");
+
+        JPanel box=formBox();
+
+        JTextField number=field();
+        JTextField driver=field();
+        JTextField route=field();
+        JTextField arrival=field();
+
+        addField(box,"Bus Number",number);
+        addField(box,"Driver Name",driver);
+        addField(box,"Route (Mysuru - Madikeri)",route);
+        addField(box,"Arrival Time",arrival);
+
+        JButton add=button("Add Bus");
+        JButton delete=button("Delete Selected Bus");
+
+        box.add(add);
+        box.add(Box.createVerticalStrut(12));
+        box.add(delete);
+
+        add.addActionListener(e -> {
+            if(number.getText().trim().isEmpty() ||
+               driver.getText().trim().isEmpty() ||
+               route.getText().trim().isEmpty() ||
+               arrival.getText().trim().isEmpty()) {
+
+                JOptionPane.showMessageDialog(this,"Fill all fields");
+                return;
+            }
+
+            model.addRow(new Object[]{
+                number.getText().trim(),
+                driver.getText().trim(),
+                route.getText().trim(),
+                arrival.getText().trim(),
+                "Active"
+            });
+
+            updateStats();
+            JOptionPane.showMessageDialog(this,"Bus added successfully");
+
+            number.setText("");
+            driver.setText("");
+            route.setText("");
+            arrival.setText("");
+        });
+
+        delete.addActionListener(e -> {
+            int selected=table.getSelectedRow();
+
+            if(selected==-1) {
+                JOptionPane.showMessageDialog(
+                    this,"Select a bus in the Dashboard or Bus Directory"
+                );
+                return;
+            }
+
+            model.removeRow(table.convertRowIndexToModel(selected));
+            updateStats();
+            JOptionPane.showMessageDialog(this,"Bus deleted successfully");
+        });
+
+        p.add(box);
+        return p;
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(SmartBusTracking::new);
+    }
+}
