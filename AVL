@@ -1,0 +1,157 @@
+public class AVLTree {
+
+    static class Node {
+        int key, height;
+        Node left, right;
+
+        Node(int key) {
+            this.key = key;
+            this.height = 1;
+        }
+    }
+
+    private Node root;
+
+    // Get height of a node
+    private int height(Node n) {
+        return (n == null) ? 0 : n.height;
+    }
+
+    // Get balance factor of a node
+    private int getBalance(Node n) {
+        return (n == null) ? 0 : height(n.left) - height(n.right);
+    }
+
+    // Right rotation (LL Case)
+    private Node rightRotate(Node y) {
+        Node x = y.left;
+        Node T2 = x.right;
+
+        x.right = y;
+        y.left = T2;
+
+        y.height = Math.max(height(y.left), height(y.right)) + 1;
+        x.height = Math.max(height(x.left), height(x.right)) + 1;
+
+        return x;
+    }
+
+    // Left rotation (RR Case)
+    private Node leftRotate(Node x) {
+        Node y = x.right;
+        Node T2 = y.left;
+
+        y.left = x;
+        x.right = T2;
+
+        x.height = Math.max(height(x.left), height(x.right)) + 1;
+        y.height = Math.max(height(y.left), height(y.right)) + 1;
+
+        return y;
+    }
+
+    // Insert a key and balance the tree
+    public void insert(int key) {
+        root = insertRec(root, key);
+    }
+
+    private Node insertRec(Node node, int key) {
+        if (node == null) return new Node(key);
+
+        if (key < node.key) {
+            node.left = insertRec(node.left, key);
+        } else if (key > node.key) {
+            node.right = insertRec(node.right, key);
+        } else {
+            return node; // Duplicate keys not allowed
+        }
+
+        // Update height
+        node.height = 1 + Math.max(height(node.left), height(node.right));
+
+        // Check balance factor
+        int balance = getBalance(node);
+
+        // Left-Left (LL) Case
+        if (balance > 1 && key < node.left.key) {
+            return rightRotate(node);
+        }
+
+        // Right-Right (RR) Case
+        if (balance < -1 && key > node.right.key) {
+            return leftRotate(node);
+        }
+
+        // Left-Right (LR) Case
+        if (balance > 1 && key > node.left.key) {
+            node.left = leftRotate(node.left);
+            return rightRotate(node);
+        }
+
+        // Right-Left (RL) Case
+        if (balance < -1 && key < node.right.key) {
+            node.right = rightRotate(node.right);
+            return leftRotate(node);
+        }
+
+        return node;
+    }
+
+    // Infix (Inorder): Left -> Root -> Right
+    public void printInfix() {
+        System.out.print("Infix (Inorder):   ");
+        inorder(root);
+        System.out.println();
+    }
+
+    private void inorder(Node node) {
+        if (node != null) {
+            inorder(node.left);
+            System.out.print(node.key + " ");
+            inorder(node.right);
+        }
+    }
+
+    // Prefix (Preorder): Root -> Left -> Right
+    public void printPrefix() {
+        System.out.print("Prefix (Preorder): ");
+        preorder(root);
+        System.out.println();
+    }
+
+    private void preorder(Node node) {
+        if (node != null) {
+            System.out.print(node.key + " ");
+            preorder(node.left);
+            preorder(node.right);
+        }
+    }
+
+    // Postfix (Postorder): Left -> Right -> Root
+    public void printPostfix() {
+        System.out.print("Postfix (Postorder): ");
+        postorder(root);
+        System.out.println();
+    }
+
+    private void postorder(Node node) {
+        if (node != null) {
+            postorder(node.left);
+            postorder(node.right);
+            System.out.print(node.key + " ");
+        }
+    }
+
+    public static void main(String[] args) {
+        AVLTree tree = new AVLTree();
+
+        int[] keys = {10, 20, 30, 40, 50, 25};
+        for (int key : keys) {
+            tree.insert(key);
+        }
+
+        tree.printInfix();   // 10 20 25 30 40 50
+        tree.printPrefix();  // 30 20 10 25 40 50
+        tree.printPostfix(); // 10 25 20 50 40 30
+    }
+}
