@@ -1,0 +1,65 @@
+#include <stdio.h>
+#include <stdbool.h>
+
+#define MAX 100
+
+// Queue implementation
+int queue[MAX];
+int front = -1, rear = -1;
+
+void enqueue(int vertex) {
+    if (rear == MAX - 1) return;
+    if (front == -1) front = 0;
+    queue[++rear] = vertex;
+}
+
+int dequeue() {
+    if (front == -1 || front > rear) return -1;
+    return queue[front++];
+}
+
+bool isEmpty() {
+    return front == -1 || front > rear;
+}
+
+// Breadth-First Search function
+void bfs(int adj[MAX][MAX], int vertices, int startVertex) {
+    bool visited[MAX] = {false};
+
+    // Mark the starting vertex as visited and enqueue it
+    visited[startVertex] = true;
+    enqueue(startVertex);
+
+    printf("BFS Traversal starting from vertex %d: ", startVertex);
+
+    while (!isEmpty()) {
+        int current = dequeue();
+        printf("%d ", current);
+
+        // Explore all adjacent vertices of the current vertex
+        for (int i = 0; i < vertices; i++) {
+            if (adj[current][i] == 1 && !visited[i]) {
+                visited[i] = true;
+                enqueue(i);
+            }
+        }
+    }
+    printf("\n");
+}
+
+int main() {
+    int vertices = 5;
+    int adj[MAX][MAX] = {0};
+
+    // Adding undirected edges
+    // Graph: 0-1, 0-2, 1-3, 1-4, 2-4
+    adj[0][1] = adj[1][0] = 1;
+    adj[0][2] = adj[2][0] = 1;
+    adj[1][3] = adj[3][1] = 1;
+    adj[1][4] = adj[4][1] = 1;
+    adj[2][4] = adj[4][2] = 1;
+
+    bfs(adj, vertices, 0);
+
+    return 0;
+}
