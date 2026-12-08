@@ -1,0 +1,254 @@
+package monishapplication; // Package declaration grouping this class under monishapplication
+
+import javax.swing.*; // Imports Swing GUI components (JFrame, JPanel, JButton, JLabel, JOptionPane, etc.)
+import java.awt.*; // Imports AWT layout managers, colors, fonts, and dimensions
+import java.util.ArrayList; // Imports ArrayList for storing move history used by Undo
+
+public class SudokuGUI { // Main class containing Sudoku state, rules, and Swing UI
+
+    // 0 means empty box; non-zero numbers are fixed starting clues
+    static int[][] puzzle = {
+        {0, 0, 1, 0, 0, 2, 0, 0, 4}, // Row 0
+        {0, 0, 7, 5, 0, 9, 6, 0, 0}, // Row 1
+        {4, 0, 0, 8, 3, 0, 0, 5, 7}, // Row 2
+        {9, 4, 0, 0, 0, 7, 0, 3, 2}, // Row 3
+        {0, 0, 0, 3, 9, 6, 0, 0, 5}, // Row 4
+        {0, 7, 3, 0, 8, 0, 1, 0, 0}, // Row 5
+        {7, 3, 4, 0, 0, 0, 0, 0, 0}, // Row 6
+        {8, 0, 0, 7, 0, 0, 4, 2, 9}, // Row 7
+        {0, 9, 2, 4, 0, 5, 3, 0, 0}  // Row 8
+    };
+
+    // Complete solved grid used to validate moves and supply hints
+    static int[][] solution = {
+        {3, 5, 1, 6, 7, 2, 9, 8, 4}, // Solved row 0
+        {2, 8, 7, 5, 4, 9, 6, 1, 3}, // Solved row 1
+        {4, 6, 9, 8, 3, 1, 2, 5, 7}, // Solved row 2
+        {9, 4, 6, 1, 5, 7, 8, 3, 2}, // Solved row 3
+        {1, 2, 8, 3, 9, 6, 7, 4, 5}, // Solved row 4
+        {5, 7, 3, 2, 8, 4, 1, 9, 6}, // Solved row 5
+        {7, 3, 4, 9, 2, 8, 5, 6, 1}, // Solved row 6
+        {8, 1, 5, 7, 6, 3, 4, 2, 9}, // Solved row 7
+        {6, 9, 2, 4, 1, 5, 3, 7, 8}  // Solved row 8
+    };
+
+    static int[][] board = new int[9][9]; // Current board state shown to the player
+    static JButton[][] cells = new JButton[9][9]; // Grid of 81 buttons representing each Sudoku cell
+    static ArrayList<int[]> history = new ArrayList<>(); // Stores {row, col, prevValue} for Undo
+
+    static int selRow = 0, selCol = 0; // Currently selected cell coordinates (row, column)
+    static int mistakes = 0, hints = 3, total = 0; // Mistake counter, remaining hints, and total empty cells
+
+    static JLabel scoreLabel = new JLabel("0/43", SwingConstants.CENTER); // Centered label showing filled/total cells
+    static JLabel mistakeLabel = new JLabel("0/3", SwingConstants.RIGHT); // Right-aligned label showing mistakes
+    static JButton hintButton = new JButton("Hint (3)"); // Button to reveal selected cell's answer and show hints left
+
+    static Color blue = new Color(47, 91, 183); // Color for player-entered numbers and action buttons
+    static Color navy = new Color(43, 65, 96); // Dark blue-grey color for the main progress counter
+    static Color grey = new Color(123, 132, 151); // Neutral grey color for stat labels and tool buttons
+    static Color selectColor = new Color(181, 225, 251); // Highlight color for the currently selected cell
+    static Color peerColor = new Color(226, 235, 243); // Soft tint for cells in the same row, column, or 3x3 box
+
+    // ---------- show everything on screen ----------
+    static void refresh() { // Updates cell text, colors, counters, and win state
+        int empty = 0; // Tracks how many empty (0) cells remain on board
+        for (int r = 0; r < 9; r++) { // Iterates through rows 0..8
+            for (int c = 0; c < 9; c++) { // Iterates through columns 0..8
+                JButton b = cells[r][c]; // Gets the button for cell (r, c)
+                b.setText(board[r][c] == 0 ? "" : "" + board[r][c]); // Displays blank if 0, otherwise the digit
+                if (board[r][c] == 0) empty++; // Counts this cell as empty if its value is 0
+
+                b.setForeground(puzzle[r][c] != 0 ? Color.BLACK : blue); // Given clues in black; user entries in blue
+
+                if (r == selRow && c == selCol) b.setBackground(selectColor); // Highlights the active cell
+                else if (r == selRow || c == selCol || (r / 3 == selRow / 3 && c / 3 == selCol / 3)) // Checks same row, col, or 3x3 box
+                    b.setBackground(peerColor); // Shades related peer cells
+                else b.setBackground(Color.WHITE); // Default background for unrelated cells
+            }
+        }
+        scoreLabel.setText((total - empty) + "/" + total); // Updates filled count out of total empty cells
+        mistakeLabel.setText("<html><div style='text-align:right'>Mistakes<br>" + mistakes + "/3</div></html>"); // Updates 2-line mistake display
+        hintButton.setText("Hint (" + hints + ")"); // Updates remaining hint count on button
+
+        if (empty == 0) // Checks if every cell has been filled
+            JOptionPane.showMessageDialog(null, "Congratulations! You solved the Sudoku!"); // Shows victory popup
+    }
+
+    // ---------- start a fresh game ----------
+    static void newGame() { // Resets board, counters, and undo history
+        total = 0; // Resets total empty cell count
+        for (int r = 0; r < 9; r++) // Loops over rows
+            for (int c = 0; c < 9; c++) { // Loops over columns
+                board[r][c] = puzzle[r][c]; // Copies starting puzzle value into active board
+                if (puzzle[r][c] == 0) total++; // Increments total for each cell player must fill
+            }
+        history.clear(); // Removes any recorded moves from previous play
+        mistakes = 0; // Resets mistakes to 0
+        hints = 3; // Restores hints to 3
+        refresh(); // Redraws UI with reset values
+    }
+
+    // ---------- put a number in the selected box ----------
+    static void putNumber(int n) { // Attempts to place digit n (1-9) at (selRow, selCol)
+        if (puzzle[selRow][selCol] != 0) return; // Ignores input if selected cell is a fixed puzzle clue
+        if (n == solution[selRow][selCol]) { // Checks if chosen number matches the solution
+            history.add(new int[]{selRow, selCol, board[selRow][selCol]}); // Saves previous cell state for Undo
+            board[selRow][selCol] = n; // Places the valid number on the board
+            refresh(); // Updates UI and checks for completion
+        } else { // Wrong guess branch
+            mistakes++; // Increments mistake count
+            refresh(); // Updates mistake label on screen
+            if (mistakes == 3) { // Checks if player reached maximum allowed mistakes
+                JOptionPane.showMessageDialog(null, "3 mistakes. Game over! Starting again."); // Shows game-over alert
+                newGame(); // Automatically starts a fresh game
+            }
+        }
+    }
+
+    static void erase() { // Clears the selected cell if it is editable and non-empty
+        if (puzzle[selRow][selCol] != 0 || board[selRow][selCol] == 0) return; // Skips fixed clues and already-empty cells
+        history.add(new int[]{selRow, selCol, board[selRow][selCol]}); // Records previous value before erasing
+        board[selRow][selCol] = 0; // Sets cell back to empty (0)
+        refresh(); // Redraws board and progress counter
+    }
+
+    static void undo() { // Reverts the most recent recorded move
+        if (history.size() == 0) return; // Does nothing if history stack is empty
+        int[] last = history.remove(history.size() - 1); // Removes and retrieves last {row, col, oldValue} entry
+        board[last[0]][last[1]] = last[2]; // Restores the previous value at that cell
+        refresh(); // Redraws board and progress counter
+    }
+
+    static void hint() { // Fills the selected cell with its true solution value using one hint
+        if (hints == 0 || puzzle[selRow][selCol] != 0) return; // Stops if no hints left or cell is already fixed
+        history.add(new int[]{selRow, selCol, board[selRow][selCol]}); // Saves old value so hint can be undone
+        board[selRow][selCol] = solution[selRow][selCol]; // Sets cell to the correct answer from solution
+        hints--; // Decrements remaining hints by 1
+        refresh(); // Redraws board and updates hint button label
+    }
+
+    // ---------- small helpers to make buttons and labels ----------
+    static JButton flatButton(String text, Color color, int size) { // Builds a clean borderless text button
+        JButton b = new JButton(text); // Creates button with given label
+        b.setFont(new Font("Arial", Font.PLAIN, size)); // Sets font family, style, and size
+        b.setForeground(color); // Sets text color
+        b.setContentAreaFilled(false); // Makes button background transparent by default
+        b.setBorderPainted(false); // Removes button border
+        b.setFocusPainted(false); // Removes focus outline when clicked
+        return b; // Returns configured button
+    }
+
+    static JLabel statLabel(String title, String value, int align) { // Builds a two-line stat label
+        JLabel l = new JLabel("<html>" + title + "<br>" + value + "</html>", align); // Uses HTML <br> for two lines
+        l.setFont(new Font("Arial", Font.BOLD, 15)); // Sets bold 15pt Arial font
+        l.setForeground(grey); // Sets grey text color
+        return l; // Returns configured label
+    }
+
+    // ---------- build the window ----------
+    public static void main(String[] args) { // Entry point of the application
+        try {
+            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName()); // Ensures consistent button colors across OSes
+        } catch (Exception e) { } // Ignores look-and-feel fallback errors
+
+        // top bar: Restart and score
+        scoreLabel.setFont(new Font("Arial", Font.BOLD, 28)); // Makes progress label large and bold
+        scoreLabel.setForeground(navy); // Sets progress label color to navy
+        JButton restart = flatButton("Restart", blue, 16); // Creates Restart button in blue
+        restart.addActionListener(e -> newGame()); // Restarts game when Restart is clicked
+        JPanel top = new JPanel(new BorderLayout()); // Top bar container using BorderLayout
+        top.setBackground(Color.WHITE); // Sets white background
+        top.add(scoreLabel, BorderLayout.CENTER); // Places score label in center
+        top.add(restart, BorderLayout.EAST); // Places Restart button on right edge
+
+        // Difficulty - Score - Mistakes
+        mistakeLabel.setFont(new Font("Arial", Font.BOLD, 15)); // Matches stat label font
+        mistakeLabel.setForeground(grey); // Matches stat label color
+        JPanel stats = new JPanel(new GridLayout(1, 3)); // 1-row, 3-column grid for stats
+        stats.setBackground(Color.WHITE); // Sets white background
+        stats.setBorder(BorderFactory.createEmptyBorder(14, 6, 8, 6)); // Adds outer spacing (top, left, bottom, right)
+        stats.add(statLabel("Difficulty", "Easy", SwingConstants.LEFT)); // Left stat: Difficulty
+        stats.add(statLabel("Score", "0", SwingConstants.CENTER)); // Middle stat: Score label
+        stats.add(mistakeLabel); // Right stat: Mistakes counter
+
+        // the board: 3x3 big boxes, each has 3x3 small boxes
+        Color darkLine = new Color(58, 63, 77); // Dark line color for 3x3 box dividers and outer border
+        JPanel boardPanel = new JPanel(new GridLayout(3, 3, 3, 3)); // 3x3 grid of big boxes with 3px gaps
+        boardPanel.setBackground(darkLine); // Gap color acts as thick grid lines between 3x3 boxes
+        boardPanel.setBorder(BorderFactory.createLineBorder(darkLine, 3)); // Draws 3px outer border around board
+        for (int br = 0; br < 3; br++) { // Loops over 3 big-box rows (0..2)
+            for (int bc = 0; bc < 3; bc++) { // Loops over 3 big-box columns (0..2)
+                JPanel box = new JPanel(new GridLayout(3, 3, 1, 1)); // 3x3 grid of cells inside a big box with 1px gaps
+                box.setBackground(new Color(188, 198, 216)); // Thin inner cell divider color
+                for (int i = 0; i < 3; i++) { // Loops over 3 cells vertically inside box
+                    for (int j = 0; j < 3; j++) { // Loops over 3 cells horizontally inside box
+                        int r = br * 3 + i, c = bc * 3 + j; // Converts block + local indices into global (0..8) row and col
+                        JButton b = new JButton(); // Creates cell button
+                        b.setFont(new Font("Arial", Font.PLAIN, 28)); // Sets 28pt font for cell numbers
+                        b.setFocusPainted(false); // Hides focus ring on click
+                        b.setBorderPainted(false); // Hides default button border
+                        b.setOpaque(true); // Allows custom background colors to paint solidly
+                        b.addActionListener(e -> { selRow = r; selCol = c; refresh(); }); // Selects cell (r, c) and refreshes highlights
+                        cells[r][c] = b; // Saves button reference in 2D array
+                        box.add(b); // Adds cell button to its 3x3 box panel
+                    }
+                }
+                boardPanel.add(box); // Adds 3x3 box panel to the main board
+            }
+        }
+        boardPanel.setPreferredSize(new Dimension(420, 420)); // Sets preferred square board size to 420x420 px
+
+        // Undo - Erase - Hint
+        JButton undoBtn = flatButton("Undo", grey, 17); // Creates Undo button
+        JButton eraseBtn = flatButton("Erase", grey, 17); // Creates Erase button
+        hintButton.setFont(new Font("Arial", Font.PLAIN, 17)); // Sets Hint button font
+        hintButton.setForeground(grey); // Sets Hint button text color
+        hintButton.setContentAreaFilled(false); // Makes Hint button background transparent
+        hintButton.setBorderPainted(false); // Removes Hint button border
+        hintButton.setFocusPainted(false); // Removes Hint button focus ring
+        undoBtn.addActionListener(e -> undo()); // Connects Undo click to undo()
+        eraseBtn.addActionListener(e -> erase()); // Connects Erase click to erase()
+        hintButton.addActionListener(e -> hint()); // Connects Hint click to hint()
+        JPanel tools = new JPanel(new GridLayout(1, 3)); // 1-row, 3-column toolbar
+        tools.setBackground(Color.WHITE); // Sets white background
+        tools.setBorder(BorderFactory.createEmptyBorder(22, 0, 10, 0)); // Adds vertical padding around tool buttons
+        tools.add(undoBtn); // Adds Undo button
+        tools.add(eraseBtn); // Adds Erase button
+        tools.add(hintButton); // Adds Hint button
+
+        // number buttons 1 to 9
+        JPanel numbers = new JPanel(new GridLayout(1, 9)); // 1-row, 9-column keypad for digits 1..9
+        numbers.setBackground(Color.WHITE); // Sets white background
+        numbers.setBorder(BorderFactory.createEmptyBorder(6, 0, 14, 0)); // Adds padding above and below number row
+        for (int n = 1; n <= 9; n++) { // Loops through digits 1 to 9
+            int number = n; // Copies loop variable so lambda captures a fixed value per button
+            JButton nb = flatButton("" + n, blue, 36); // Creates large 36pt blue digit button
+            nb.addActionListener(e -> putNumber(number)); // Places digit `number` when clicked
+            numbers.add(nb); // Adds digit button to keypad panel
+        }
+
+        JPanel north = new JPanel(new BorderLayout()); // Combines top bar and stats bar at top of window
+        north.setBackground(Color.WHITE); // Sets white background
+        north.add(top, BorderLayout.NORTH); // Places `top` above `stats`
+        north.add(stats, BorderLayout.SOUTH); // Places `stats` below `top`
+
+        JPanel south = new JPanel(new BorderLayout()); // Combines tool row and number pad at bottom of window
+        south.setBackground(Color.WHITE); // Sets white background
+        south.add(tools, BorderLayout.NORTH); // Places `tools` above `numbers`
+        south.add(numbers, BorderLayout.SOUTH); // Places `numbers` below `tools`
+
+        JFrame frame = new JFrame("Sudoku"); // Creates main application window with title "Sudoku"
+        frame.getContentPane().setBackground(Color.WHITE); // Sets content pane background to white
+        frame.setLayout(new BorderLayout()); // Uses BorderLayout for main window regions
+        frame.add(north, BorderLayout.NORTH); // Puts header panels at top
+        frame.add(boardPanel, BorderLayout.CENTER); // Puts Sudoku grid in center
+        frame.add(south, BorderLayout.SOUTH); // Puts tools and number pad at bottom
+        frame.pack(); // Sizes window to fit components and preferred sizes
+        frame.setResizable(false); // Prevents window resizing
+        frame.setLocationRelativeTo(null); // Centers window on the screen
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); // Exits program when window is closed
+
+        newGame(); // Initializes board state and UI before displaying window
+        frame.setVisible(true); // Makes the window visible on screen
+    }
+}
