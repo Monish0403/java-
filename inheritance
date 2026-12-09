@@ -1,0 +1,45 @@
+// 1. Parent Class (Superclass)
+class Vehicle {
+    protected String brand;
+
+    public Vehicle(String brand) {
+        this.brand = brand;
+    }
+
+    public void startEngine() {
+        System.out.println(brand + " engine is starting...");
+    }
+}
+
+// 2. Child Class (Subclass)
+class Car extends Vehicle {
+    private int doors;
+
+    public Car(String brand, int doors) {
+        // Call the parent class constructor
+        super(brand);
+        this.doors = doors;
+    }
+
+    // 3. Method Overriding: customizing parent behavior
+    @Override
+    public void startEngine() {
+        super.startEngine(); // Optionally run parent logic first
+        System.out.println(brand + " (" + doors + "-door) is ready to drive.");
+    }
+
+    // Subclass-specific method
+    public void honk() {
+        System.out.println(brand + " says: Beep beep!");
+    }
+}
+
+// Usage example
+public class Main {
+    public static void main(String[] args) {
+        Car myCar = new Car("Toyota", 4);
+
+        myCar.startEngine(); // Calls overridden method
+        myCar.honk();        // Calls Car's own method
+    }
+}
