@@ -1,0 +1,54 @@
+public class BankAccount {
+    // 1. Private fields: hidden from outside classes
+    private String accountHolder;
+    private double balance;
+
+    // Constructor
+    public BankAccount(String accountHolder, double initialBalance) {
+        this.accountHolder = accountHolder;
+        if (initialBalance >= 0) {
+            this.balance = initialBalance;
+        }
+    }
+
+    // 2. Public Getters: provide controlled read access
+    public String getAccountHolder() {
+        return accountHolder;
+    }
+
+    public double getBalance() {
+        return balance;
+    }
+
+    // 3. Public Mutators/Setters: provide controlled write access with validation
+    public void deposit(double amount) {
+        if (amount > 0) {
+            balance += amount;
+        } else {
+            System.out.println("Deposit amount must be positive.");
+        }
+    }
+
+    public void withdraw(double amount) {
+        if (amount > 0 && amount <= balance) {
+            balance -= amount;
+        } else {
+            System.out.println("Invalid withdrawal amount or insufficient funds.");
+        }
+    }
+}
+
+// Usage example
+public class Main {
+    public static void main(String[] args) {
+        BankAccount account = new BankAccount("Aarav", 1000.0);
+
+        // account.balance = -500; // Compilation Error: balance has private access
+
+        account.deposit(500.0);
+        account.withdraw(200.0);
+
+        System.out.println("Account Holder: " + account.getAccountHolder());
+        System.out.println("Current Balance: " + account.getBalance()); // Output: 1300.0
+    }
+}
