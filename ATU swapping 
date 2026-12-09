@@ -1,0 +1,63 @@
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+
+public class SwapWebPage {
+    public static void main(String[] args) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+
+        server.createContext("/", exchange -> {
+            String query = exchange.getRequestURI().getQuery();
+            String resultHtml = "";
+
+            if (query != null && query.contains("a=") && query.contains("b=")) {
+                try {
+                    int a = 0, b = 0;
+                    for (String param : query.split("&")) {
+                        String[] pair = param.split("=");
+                        if (pair.length == 2) {
+                            if (pair[0].equals("a")) a = Integer.parseInt(pair[1]);
+                            if (pair[0].equals("b")) b = Integer.parseInt(pair[1]);
+                        }
+                    }
+
+                    int beforeA = a, beforeB = b;
+
+                    // Swap a and b using a temporary variable
+                    int temp = a;
+                    a = b;
+                    b = temp;
+
+                    resultHtml = "<p><b>Before Swap:</b> a = " + beforeA + ", b = " + beforeB + "</p>"
+                               + "<p><b>After Swap:</b> a = " + a + ", b = " + b + "</p>";
+                } catch (NumberFormatException e) {
+                    resultHtml = "<p style='color:red;'>Please enter valid numbers.</p>";
+                }
+            }
+
+            String html = "<!DOCTYPE html>"
+                        + "<html><head><title>Java Number Swapper</title></head>"
+                        + "<body style='font-family: Arial; margin: 40px;'>"
+                        + "<h2>Swap Two Numbers (a and b)</h2>"
+                        + "<form method='get'>"
+                        + "Value of a: <input type='number' name='a' required><br><br>"
+                        + "Value of b: <input type='number' name='b' required><br><br>"
+                        + "<button type='submit'>Swap</button>"
+                        + "</form>"
+                        + resultHtml
+                        + "</body></html>";
+
+            byte[] response = html.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
+            exchange.sendResponseHeaders(200, response.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(response);
+            }
+        });
+
+        server.start();
+        System.out.println("Open http://localhost:8080 in your browser");
+    }
+}
