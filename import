@@ -1,0 +1,114 @@
+3=import java.util.Scanner;
+public class LabProgram3 {
+public static void main(String[] args) { Scanner sc = new Scanner(System.in);
+SOP("Enter Person Full Name:");  String name = sc.nextLine();
+ SOP("Enter Person Email:");  String email = sc.nextLine();
+   Person s1 = new Person(name, email); s1.stringOperations();
+ sc.close();}}
+class Person { String fullName, email;
+ Person(String fullName, String email) { this.fullName = fullName;  this.email = email }
+void stringOperations() { int space = fullName.indexOf(" ");
+String firstName = fullName.substring(0, space); 
+String lastName = fullName.substring(space + 1);
+SOP("\n--- String Operations ---");
+SOP("First Name: " + firstName); SOP("Last Name: " + lastName);
+SOP("Uppercase: " + fullName.toUpperCase()); 
+SOP("Lowercase: " + fullName.toLowerCase());
+if (email.endsWith("@gmail.com") || email.endsWith("@yahoo.com") ||
+  email.endsWith("@outlook.com")) {  SOP("Valid Email Domain");
+      } else { SOP("Invalid Email Domain")    }
+SOP("Name with underscores: "+ fullName.replace(" ", "_"));
+count = 0;
+ for (int i = 0; i < fullName.length(); i++) {
+char ch = Character.toLowerCase(fullName.charAt(i));  if (ch == 'a' || ch == 'e' || ch == 'i' ||
+ch == 'o' || ch == 'u') {count++;}}SOP("Number of vowels: " + count);}}
+    
+
+
+
+
+
+
+4=import java.io.*; import java.util.*;
+public class EmployeeFile { public static void main(String[] args) {
+Scanner sc = new Scanner(System.in); Employee emp = new Employee();
+emp.writeEmployee(sc); emp.readEmployee(); sc.close();}}
+class Employee { String fileName = "employee.txt";
+void writeEmployee(Scanner sc) {
+try (BufferedWriter bw =new BufferedWriter(new FileWriter(fileName))) {
+SOP("Enter number of employees: "); int n = sc.nextInt(); sc.nextLine();
+for (int i = 0; i < n; i++) { SOP("Enter Employee " + (i + 1) + " details:");
+SOP("ID: ");String id = sc.nextLine(); SOP("Name: ");
+String name = sc.nextLine(); SOP("Salary: "); double salary = sc.nextDouble();
+ sc.nextLine(); bw.write(id + "," + name + "," + salary); bw.newLine(); }
+SOP("Employee records saved successfully."); } catch (IOException e) {
+SOP("Error writing to file: " + e.getMessage());}}
+   void readEmployee() {
+try (BufferedReader br = new BufferedReader(new FileReader(fileName))) {
+SOP("\n--- Employee Records ---"); String line; ((line = br.readLine()) != null) {
+String[] data = line.split(",");
+SOP("ID: " + data[0] + ", Name: " + data[1] + ", Salary: " + data[2]); }
+} catch (FileNotFoundException e) {
+SOP("File not found: " + e.getMessage());
+} catch (IOException e) {
+SOP("Error reading file: " + e.getMessage());}}}
+
+
+
+
+
+
+
+
+5=import java.util.*; public class LabProgram5 { public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+ List<Product> cart = new ArrayList<>();
+while (true) {
+SOPln("\n1. Add Product");SOPln("2. Remove Product");SOPln("3. Display Products");
+ SOPln("4. Sort by Name");SOPln("5. Sort by Price");SOPln("6. Search by ID");
+  SOPln("7. Exit"); SOP("Enter choice: "); int choice = sc.nextInt(); sc.nextLine();
+switch (choice) {
+case 1: SOP("Enter ID: ");int id = sc.nextInt();sc.nextLine();
+SOP("Enter Name: ");String name = sc.nextLine();
+SOP("Enter Price: ");double price = sc.nextDouble();
+cart.add(new Product(id, name, price)); SOPln("Product added!"); break;
+case 2: ("Enter Product ID to remove: ");int rid = sc.nextInt();
+cart.removeIf(p -> p.id == rid);  SOPln("Product removed if existed."); break;
+case 3: SOPln("--- Products in Cart---");for (Product p : cart) 
+{SOPln(p); }break;
+ case 4: cart.sort(Comparator.comparing(p -> p.name));
+SOPln("Products sorted by name."); break;
+case 5: cart.sort(Comparator.comparingDouble(p -> p.price));
+SOPln("Products sorted by price."); break;
+ case 6: SOP("Enter Product ID to search: "); int sid = sc.nextInt();  (Product p : cart) {
+if (p.id == sid) {SOPln("Found: " + p); }}break;
+                case 7: SOPln("Exiting..."); sc.close();return; default: SOPln("Invalid choice!");}}}}
+class Product {
+ int id;  String name; double price;
+public Product(int id, String name, double price) {
+this.id = id; this.name = name;  this.price = price;}
+public String toString() {return "ID: " + id + ", Name: " + name + ", Price: " + price;}}
+
+
+
+2=package ooPwithJAVA_3D; 
+import java.util.Scanner; 
+public class Stud { String name; int rollNo; 
+Stud(String name, int rollNo) { this.name = name; this.rollNo = rollNo; } 
+void display() { 
+SOPln("Name: " + name + ", Roll No: " + rollNo); }}
+public class Program2 { 
+public static void main(String[] args) { 
+Scanner sc = new Scanner(System.in); 
+SOP("Enter number of students: "); int n = sc.nextInt(); 
+sc.nextLine();  // Consume the leftover line ending 
+ Stud[] students = new Stud[n]; for (int i = 0; i < n; i++) { 
+SOPln("\nEnter details for student " + (i + 1) + ":"); 
+SOP("Enter name: "); String name = sc.nextLine(); 
+SOP("Enter roll number: "); int rollNo = sc.nextInt(); 
+sc.nextLine();students[i] = new Stud(name, rollNo); }
+SOPln("\n--- Student Details ---"); for (int i = 0; i < n; i++) { 
+students[i].display(); } sc.close(); }
+
+
+      
