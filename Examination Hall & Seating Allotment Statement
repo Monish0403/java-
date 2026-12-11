@@ -1,0 +1,1042 @@
+import com.sun.net.httpserver.HttpServer;
+import java.awt.Desktop;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Scanner;
+import java.util.stream.Collectors;
+
+//encapsulated class to hold student exam allotment details
+class ExamAllotment {
+    private String registerNumber;
+    private String studentName;
+    private String fatherName;
+    private String motherName;
+    private int age;
+    private String campus;
+    private String roomNumber;
+    private String row;
+    private int seatNumber;
+    
+    // constructor to initialize the allotment details
+    public ExamAllotment(String registerNumber, String studentName, String fatherName,
+                         String motherName, int age, String campus,
+                         String roomNumber, String row, int seatNumber) {
+        this.registerNumber = registerNumber;
+        this.studentName = studentName;
+        this.fatherName = fatherName;
+        this.motherName = motherName;
+        this.age = age;
+        this.campus = campus;
+        this.roomNumber = roomNumber;
+        this.row = row;
+        this.seatNumber = seatNumber;
+    }
+
+    public String getRegisterNumber() {
+        return registerNumber;
+    }
+
+    public String toJson() {
+        return String.format(
+            "{\"registerNumber\":\"%s\", \"studentName\":\"%s\", \"fatherName\":\"%s\", \"motherName\":\"%s\", \"age\":%d, \"campus\":\"%s\", \"roomNumber\":\"%s\", \"row\":\"%s\", \"seatNumber\":%d}",
+            escapeJson(registerNumber), escapeJson(studentName), escapeJson(fatherName),
+            escapeJson(motherName), age, escapeJson(campus),
+            escapeJson(roomNumber), escapeJson(row), seatNumber
+        );
+    }
+
+    private String escapeJson(String val) {
+        return val == null ? "" : val.replace("\"", "\\\"");
+    }
+
+    public void displayAllotment() {
+        System.out.println("\n==========================================");
+        System.out.println("      EXAM SEATING & CANDIDATE CARD       ");
+        System.out.println("==========================================");
+        System.out.println("Register No : " + registerNumber);
+        System.out.println("Student Name: " + studentName);
+        System.out.println("Father Name : " + fatherName);
+        System.out.println("Mother Name : " + motherName);
+        System.out.println("Age         : " + age);
+        System.out.println("Campus      : " + campus);
+        System.out.println("Room Number : " + roomNumber);
+        System.out.println("Row         : " + row);
+        System.out.println("Seat Number : " + seatNumber);
+        System.out.println("==========================================\n");
+    }
+}
+
+public class ExamSearchSystem {
+
+    private static Map<String, ExamAllotment> allotmentMap = new HashMap<>();
+
+    public static void main(String[] args) throws Exception {
+        loadSampleData();
+        startWebUI();
+
+        Scanner scanner = new Scanner(System.in);
+        System.out.println("=== COLLEGE EXAM SEATING KIOSK ===");
+
+        while (true) {
+            System.out.print("Enter Register Number in console (or type EXIT to quit): ");
+            String input = scanner.nextLine().trim().toUpperCase();
+
+            if (input.equals("EXIT")) {
+                System.out.println("Shutting down kiosk. Best of luck with your exam!");
+                scanner.close();
+                System.exit(0);
+            }
+
+            if (input.isEmpty()) {
+                System.out.println("Please enter a valid Register Number.\n");
+                continue;
+            }
+
+            ExamAllotment result = allotmentMap.get(input);
+
+            if (result != null) {
+                result.displayAllotment();
+            } else {
+                System.out.println("\n[!] No allotment found for Register Number: " + input);
+                System.out.println("    Please verify your number or contact the Exam Cell.\n");
+            }
+        }
+    }
+
+    private static void startWebUI() throws Exception {
+        HttpServer server = null;
+        int port = 8080;
+
+        // Automatically find a free port (8080, 8081, 8082...) to prevent BindException
+        while (server == null) {
+            try {
+                server = HttpServer.create(new InetSocketAddress(port), 0);
+            } catch (java.net.BindException e) {
+                port++;
+            }
+        }
+
+        // 1. Serve Main HTML UI
+        server.createContext("/", exchange -> {
+            byte[] response = getHtmlPage().getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
+            exchange.sendResponseHeaders(200, response.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(response);
+            }
+        });
+
+        // 2. Search Single Student API
+        server.createContext("/search", exchange -> {
+            Map<String, String> params = parseQuery(exchange.getRequestURI().getRawQuery());
+            String regNo = params.getOrDefault("reg", "").trim().toUpperCase();
+
+            ExamAllotment result = allotmentMap.get(regNo);
+            String jsonResponse;
+            int statusCode;
+
+            if (result != null) {
+                jsonResponse = result.toJson();
+                statusCode = 200;
+            } else {
+                jsonResponse = "{\"error\":\"No allotment found for Register Number: " + regNo + "\"}";
+                statusCode = 404;
+            }
+
+            sendJson(exchange, statusCode, jsonResponse);
+        });
+
+        // 3. Get All Students API (for Master List Tab)
+        server.createContext("/all", exchange -> {
+            String jsonArray = "[" + allotmentMap.values().stream()
+                .map(ExamAllotment::toJson)
+                .collect(Collectors.joining(",")) + "]";
+            sendJson(exchange, 200, jsonArray);
+        });
+
+        // 4. Add New Allotment API (from UI Admin Form)
+        server.createContext("/add", exchange -> {
+            Map<String, String> params = parseQuery(exchange.getRequestURI().getRawQuery());
+            String reg = params.getOrDefault("reg", "").trim().toUpperCase();
+            String name = params.getOrDefault("name", "").trim();
+            String father = params.getOrDefault("father", "").trim();
+            String mother = params.getOrDefault("mother", "").trim();
+            int age = 19;
+            try {
+                age = Integer.parseInt(params.getOrDefault("age", "19").trim());
+            } catch (NumberFormatException ignored) {}
+            String campus = params.getOrDefault("campus", "").trim();
+            String room = params.getOrDefault("room", "").trim().toUpperCase();
+            String row = params.getOrDefault("row", "").trim();
+            int seat = 1;
+            try {
+                seat = Integer.parseInt(params.getOrDefault("seat", "1").trim());
+            } catch (NumberFormatException ignored) {}
+
+            if (reg.isEmpty() || name.isEmpty() || father.isEmpty() || mother.isEmpty() || room.isEmpty()) {
+                sendJson(exchange, 400, "{\"error\":\"Register No, Student Name, Father Name, Mother Name, and Room are required.\"}");
+                return;
+            }
+
+            ExamAllotment newRecord = new ExamAllotment(reg, name, father, mother, age, campus, room, row, seat);
+            addRecord(newRecord);
+            System.out.println("\n[+] New allotment added via Web UI: " + reg + " (" + name + ")");
+            sendJson(exchange, 200, newRecord.toJson());
+        });
+
+        server.setExecutor(null);
+        server.start();
+
+        String url = "http://localhost:" + port;
+        System.out.println("Web UI opened at: " + url);
+
+        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+            Desktop.getDesktop().browse(new URI(url));
+        }
+    }
+
+    private static void sendJson(com.sun.net.httpserver.HttpExchange exchange, int statusCode, String json) throws java.io.IOException {
+        byte[] responseBytes = json.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
+        exchange.sendResponseHeaders(statusCode, responseBytes.length);
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(responseBytes);
+        }
+    }
+
+    private static Map<String, String> parseQuery(String query) {
+        Map<String, String> map = new HashMap<>();
+        if (query == null || query.isEmpty()) return map;
+        for (String param : query.split("&")) {
+            String[] pair = param.split("=", 2);
+            if (pair.length == 2) {
+                map.put(
+                    URLDecoder.decode(pair[0], StandardCharsets.UTF_8),
+                    URLDecoder.decode(pair[1], StandardCharsets.UTF_8)
+                );
+            }
+        }
+        return map;
+    }
+
+    private static void loadSampleData() {
+        addRecord(new ExamAllotment("24CS101", "Aarav Sharma", "Rajesh Sharma", "Sunita Sharma", 19, "Main Campus - Block A", "A-204", "Row 2", 4));
+        addRecord(new ExamAllotment("24CS102", "Diya Nair", "Suresh Nair", "Lakshmi Nair", 19, "Main Campus - Block A", "A-204", "Row 2", 5));
+        addRecord(new ExamAllotment("24EC105", "Rohan Verma", "Mahesh Verma", "Kavita Verma", 20, "North Campus - Science Wing", "N-102", "Row 1", 1));
+        addRecord(new ExamAllotment("24ME110", "Sneha Kulkarni", "Prakash Kulkarni", "Anjali Kulkarni", 19, "South Campus - Tech Block", "S-305", "Row 4", 18));
+        addRecord(new ExamAllotment("24IS118", "Karthik Rao", "Venkatesh Rao", "Meenakshi Rao", 20, "Main Campus - Block B", "B-101", "Row 3", 12));
+        addRecord(new ExamAllotment("25VVCECSE033", "Monish M N", "Nagarajegowda M", "Suma N", 19, "Main Campus - CSE Block", "C-301", "Row 1", 3));
+    }
+
+    private static void addRecord(ExamAllotment allotment) {
+        allotmentMap.put(allotment.getRegisterNumber().toUpperCase(), allotment);
+    }
+
+    private static String getHtmlPage() {
+        return """
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Exam Seating & Candidate Hall Card</title>
+                <style>
+                    :root {
+                        --primary: #1e3a8a;
+                        --primary-dark: #172554;
+                        --bg: #e2e8f0;
+                        --card: #ffffff;
+                        --text: #0f172a;
+                        --muted: #475569;
+                        --border: #cbd5e1;
+                        --sslc-cream: #fffdf5;
+                        --sslc-maroon: #7f1d1d;
+                        --sslc-gold: #b45309;
+                    }
+                    * { box-sizing: border-box; margin: 0; padding: 0; }
+                    body {
+                        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+                        background: var(--bg);
+                        color: var(--text);
+                        min-height: 100vh;
+                        display: flex;
+                        flex-direction: column;
+                    }
+                    .topbar {
+                        background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+                        color: white;
+                        padding: 14px 32px;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+                    }
+                    .topbar h1 { font-size: 19px; display: flex; align-items: center; gap: 10px; }
+                    .clock-badge {
+                        background: rgba(255,255,255,0.16);
+                        padding: 6px 14px;
+                        border-radius: 20px;
+                        font-size: 13px;
+                        font-weight: 500;
+                    }
+                    .nav-tabs {
+                        display: flex;
+                        justify-content: center;
+                        gap: 10px;
+                        background: white;
+                        padding: 10px;
+                        border-bottom: 1px solid var(--border);
+                    }
+                    .tab-btn {
+                        padding: 9px 18px;
+                        border: none;
+                        background: transparent;
+                        color: var(--muted);
+                        font-weight: 600;
+                        font-size: 14px;
+                        border-radius: 8px;
+                        cursor: pointer;
+                        transition: 0.2s;
+                    }
+                    .tab-btn.active {
+                        background: #eff6ff;
+                        color: var(--primary);
+                    }
+                    .tab-btn:hover:not(.active) { background: #f8fafc; }
+
+                    .container {
+                        max-width: 880px;
+                        width: 100%;
+                        margin: 24px auto;
+                        padding: 0 16px;
+                        flex: 1;
+                    }
+                    .panel {
+                        background: var(--card);
+                        border-radius: 12px;
+                        padding: 24px;
+                        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+                        display: none;
+                    }
+                    .panel.active { display: block; }
+
+                    .search-header { text-align: center; margin-bottom: 18px; }
+                    .search-header h2 { font-size: 22px; margin-bottom: 4px; color: #1e293b; }
+                    .search-header p { color: var(--muted); font-size: 13px; }
+                    .search-bar {
+                        display: flex;
+                        gap: 10px;
+                        max-width: 540px;
+                        margin: 0 auto 12px;
+                    }
+                    .search-bar input {
+                        flex: 1;
+                        padding: 12px 16px;
+                        border: 2px solid #94a3b8;
+                        border-radius: 8px;
+                        font-size: 15px;
+                        text-transform: uppercase;
+                        font-weight: 700;
+                    }
+                    .search-bar input:focus { outline: none; border-color: var(--primary); }
+                    .btn-primary {
+                        background: var(--primary);
+                        color: white;
+                        border: none;
+                        padding: 12px 22px;
+                        border-radius: 8px;
+                        font-size: 15px;
+                        font-weight: 600;
+                        cursor: pointer;
+                    }
+                    .btn-primary:hover { background: var(--primary-dark); }
+                    .btn-secondary {
+                        background: #e2e8f0;
+                        color: #334155;
+                        border: none;
+                        padding: 12px 16px;
+                        border-radius: 8px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        cursor: pointer;
+                    }
+                    .btn-secondary:hover { background: #cbd5e1; }
+
+                    .chips {
+                        display: flex;
+                        flex-wrap: wrap;
+                        justify-content: center;
+                        gap: 8px;
+                        margin-bottom: 20px;
+                    }
+                    .chips span { font-size: 12px; color: var(--muted); align-self: center; font-weight: 600; }
+                    .chip {
+                        background: #f1f5f9;
+                        border: 1px solid #cbd5e1;
+                        padding: 4px 11px;
+                        border-radius: 16px;
+                        font-size: 12px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        color: #334155;
+                    }
+                    .chip:hover { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
+
+                    .error-box {
+                        background: #fef2f2;
+                        color: #dc2626;
+                        border: 1px solid #fecaca;
+                        padding: 14px;
+                        border-radius: 8px;
+                        text-align: center;
+                        font-weight: 600;
+                        display: none;
+                    }
+
+                    /* SSLC MARKS CARD STYLE OFFICIAL CERTIFICATE DESIGN */
+                    .result-wrapper {
+                        display: none;
+                        margin-top: 16px;
+                    }
+                    .sslc-outer-border {
+                        background: var(--sslc-cream);
+                        border: 4px double var(--sslc-maroon);
+                        padding: 6px;
+                        box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+                        font-family: 'Times New Roman', Georgia, serif;
+                        color: #111827;
+                        position: relative;
+                    }
+                    .sslc-inner-border {
+                        border: 1.5px solid var(--sslc-gold);
+                        padding: 22px 26px;
+                        background-image: radial-gradient(rgba(180, 83, 9, 0.06) 1px, transparent 0);
+                        background-size: 16px 16px;
+                    }
+                    .sslc-header {
+                        text-align: center;
+                        border-bottom: 2px solid var(--sslc-maroon);
+                        padding-bottom: 12px;
+                        margin-bottom: 16px;
+                        position: relative;
+                    }
+                    .sslc-emblem {
+                        width: 54px;
+                        height: 54px;
+                        border: 2px solid var(--sslc-maroon);
+                        border-radius: 50%;
+                        margin: 0 auto 6px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-weight: bold;
+                        font-size: 22px;
+                        color: var(--sslc-maroon);
+                        background: #fef3c7;
+                    }
+                    .sslc-board-title {
+                        font-size: 19px;
+                        font-weight: 700;
+                        color: var(--sslc-maroon);
+                        letter-spacing: 0.8px;
+                        text-transform: uppercase;
+                    }
+                    .sslc-sub-title {
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #374151;
+                        margin-top: 2px;
+                        text-transform: uppercase;
+                    }
+                    .sslc-doc-badge {
+                        display: inline-block;
+                        margin-top: 8px;
+                        padding: 3px 16px;
+                        background: var(--sslc-maroon);
+                        color: #fffbeb;
+                        font-size: 12px;
+                        font-weight: 700;
+                        letter-spacing: 1.2px;
+                        border-radius: 3px;
+                        text-transform: uppercase;
+                    }
+                    .sslc-meta-strip {
+                        display: flex;
+                        justify-content: space-between;
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #374151;
+                        margin-bottom: 12px;
+                        font-family: 'Courier New', monospace;
+                    }
+
+                    .sslc-info-grid {
+                        display: grid;
+                        grid-template-columns: 1fr 115px;
+                        gap: 16px;
+                        margin-bottom: 18px;
+                        align-items: start;
+                    }
+                    .sslc-details-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        font-size: 14px;
+                    }
+                    .sslc-details-table td {
+                        border: 1px solid #9ca3af;
+                        padding: 7px 10px;
+                    }
+                    .sslc-label-cell {
+                        width: 38%;
+                        background: #fef3c7;
+                        font-weight: 700;
+                        color: #451a03;
+                        text-transform: uppercase;
+                        font-size: 12px;
+                        letter-spacing: 0.4px;
+                    }
+                    .sslc-val-cell {
+                        font-weight: 700;
+                        color: #000000;
+                        font-size: 14.5px;
+                        text-transform: uppercase;
+                    }
+                    .sslc-photo-box {
+                        border: 1.5px solid #6b7280;
+                        height: 136px;
+                        background: #f9fafb;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        justify-content: center;
+                        text-align: center;
+                        padding: 6px;
+                        font-size: 11px;
+                        color: #6b7280;
+                    }
+                    .sslc-photo-avatar {
+                        font-size: 38px;
+                        margin-bottom: 4px;
+                    }
+
+                    .sslc-marks-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        margin-bottom: 18px;
+                        text-align: center;
+                    }
+                    .sslc-marks-table th {
+                        background: var(--sslc-maroon);
+                        color: #ffffff;
+                        border: 1px solid var(--sslc-maroon);
+                        padding: 8px 6px;
+                        font-size: 12px;
+                        text-transform: uppercase;
+                        letter-spacing: 0.5px;
+                    }
+                    .sslc-marks-table td {
+                        border: 1px solid #9ca3af;
+                        padding: 10px 8px;
+                        font-size: 14px;
+                        font-weight: 700;
+                        background: #ffffff;
+                    }
+                    .seat-highlight-cell {
+                        background: #fef08a !important;
+                        color: var(--sslc-maroon);
+                        font-size: 16px !important;
+                    }
+
+                    .sslc-seat-map-box {
+                        border: 1px solid #d1d5db;
+                        background: #ffffff;
+                        padding: 12px;
+                        margin-bottom: 18px;
+                    }
+                    .sslc-map-title {
+                        font-size: 11.5px;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                        text-align: center;
+                        color: var(--sslc-maroon);
+                        margin-bottom: 8px;
+                        letter-spacing: 0.6px;
+                    }
+                    .seat-grid {
+                        display: grid;
+                        grid-template-columns: repeat(10, 1fr);
+                        gap: 5px;
+                    }
+                    @media (max-width: 640px) {
+                        .seat-grid { grid-template-columns: repeat(5, 1fr); }
+                        .sslc-info-grid { grid-template-columns: 1fr; }
+                    }
+                    .seat-box {
+                        padding: 6px 2px;
+                        border: 1px solid #cbd5e1;
+                        text-align: center;
+                        font-family: 'Segoe UI', sans-serif;
+                        font-size: 11px;
+                        font-weight: 600;
+                        color: #64748b;
+                        background: #f8fafc;
+                    }
+                    .seat-box.assigned {
+                        background: var(--sslc-maroon);
+                        color: #fef08a;
+                        border-color: var(--sslc-maroon);
+                        font-weight: 800;
+                    }
+
+                    .sslc-footer {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: flex-end;
+                        margin-top: 24px;
+                        padding-top: 10px;
+                        font-size: 12px;
+                    }
+                    .sslc-seal {
+                        width: 72px;
+                        height: 72px;
+                        border: 2px dashed var(--sslc-maroon);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        text-align: center;
+                        font-size: 9.5px;
+                        font-weight: 700;
+                        color: var(--sslc-maroon);
+                        transform: rotate(-12deg);
+                    }
+                    .sig-block {
+                        text-align: center;
+                        min-width: 150px;
+                    }
+                    .sig-line {
+                        border-top: 1px solid #374151;
+                        margin-top: 28px;
+                        padding-top: 4px;
+                        font-weight: 700;
+                        font-size: 11.5px;
+                        text-transform: uppercase;
+                    }
+
+                    .print-actions {
+                        margin-top: 16px;
+                        display: flex;
+                        justify-content: flex-end;
+                        gap: 10px;
+                    }
+
+                    .table-controls {
+                        display: flex;
+                        justify-content: space-between;
+                        margin-bottom: 16px;
+                        gap: 10px;
+                    }
+                    .table-controls input {
+                        flex: 1;
+                        padding: 10px 14px;
+                        border: 1px solid #cbd5e1;
+                        border-radius: 8px;
+                        font-size: 14px;
+                    }
+                    .dir-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        font-size: 13.5px;
+                    }
+                    .dir-table th, .dir-table td {
+                        text-align: left;
+                        padding: 10px;
+                        border-bottom: 1px solid var(--border);
+                    }
+                    .dir-table th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+                    .dir-table tr:hover { background: #f8fafc; }
+
+                    .form-grid {
+                        display: grid;
+                        grid-template-columns: 1fr 1fr;
+                        gap: 14px;
+                        margin-top: 14px;
+                    }
+                    .form-group { display: flex; flex-direction: column; gap: 5px; }
+                    .form-group label { font-size: 13px; font-weight: 600; color: #334155; }
+                    .form-group input, .form-group select {
+                        padding: 9px 12px;
+                        border: 1px solid #cbd5e1;
+                        border-radius: 8px;
+                        font-size: 14px;
+                    }
+                    .toast {
+                        margin-top: 14px;
+                        padding: 12px;
+                        border-radius: 8px;
+                        background: #dcfce7;
+                        color: #15803d;
+                        font-weight: 600;
+                        display: none;
+                    }
+
+                    @media print {
+                        .topbar, .nav-tabs, .search-header, .search-bar, .chips, .print-actions { display: none !important; }
+                        body { background: white; }
+                        .container { margin: 0; padding: 0; max-width: 100%; }
+                        .panel { box-shadow: none; padding: 0; }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="topbar">
+                    <h1>🎓 University Examination Board — Seating Kiosk</h1>
+                    <div class="clock-badge" id="liveClock">Loading time...</div>
+                </div>
+
+                <div class="nav-tabs">
+                    <button class="tab-btn active" onclick="switchTab('searchPanel', this)">📜 Candidate Hall Card</button>
+                    <button class="tab-btn" onclick="switchTab('directoryPanel', this); loadAllRecords();">📋 Master Seating Register</button>
+                    <button class="tab-btn" onclick="switchTab('adminPanel', this)">➕ Add Candidate Record</button>
+                </div>
+
+                <div class="container">
+                    <!-- TAB 1: SSLC STYLE CANDIDATE CARD LOOKUP -->
+                    <div id="searchPanel" class="panel active">
+                        <div class="search-header">
+                            <h2>Examination Hall & Seating Allotment Statement</h2>
+                            <p>Enter Register Number to generate your official SSLC-format Hall Allotment Card</p>
+                        </div>
+
+                        <div class="search-bar">
+                            <input type="text" id="regInput" placeholder="Enter Register No (e.g. 25VVCECSE033)" onkeypress="if(event.key==='Enter') searchSeat()">
+                            <button class="btn-primary" onclick="searchSeat()">Generate Card</button>
+                            <button class="btn-secondary" onclick="clearSearch()">Clear</button>
+                        </div>
+
+                        <div class="chips">
+                            <span>Quick Lookup:</span>
+                            <button class="chip" onclick="quickSearch('25VVCECSE033')">25VVCECSE033</button>
+                            <button class="chip" onclick="quickSearch('24CS101')">24CS101</button>
+                            <button class="chip" onclick="quickSearch('24CS102')">24CS102</button>
+                            <button class="chip" onclick="quickSearch('24EC105')">24EC105</button>
+                            <button class="chip" onclick="quickSearch('24ME110')">24ME110</button>
+                        </div>
+
+                        <div id="errorBox" class="error-box"></div>
+
+                        <!-- SSLC MARKS CARD REPLICA LAYOUT -->
+                        <div id="resultWrapper" class="result-wrapper">
+                            <div class="sslc-outer-border">
+                                <div class="sslc-inner-border">
+                                    <div class="sslc-header">
+                                        <div class="sslc-emblem">🎓</div>
+                                        <div class="sslc-board-title">Karnataka State Higher & Technical Examination Board</div>
+                                        <div class="sslc-sub-title">Visvesvaraya Technological University • Semester End Examination 2026</div>
+                                        <div class="sslc-doc-badge">Candidate Hall Allotment & Seating Statement</div>
+                                    </div>
+
+                                    <div class="sslc-meta-strip">
+                                        <span id="cardSerialNo">SL. NO: EXAM-2026-001</span>
+                                        <span id="cardIssueDate">DATE: 11-12-2026</span>
+                                    </div>
+
+                                    <div class="sslc-info-grid">
+                                        <table class="sslc-details-table">
+                                            <tr>
+                                                <td class="sslc-label-cell">Register Number</td>
+                                                <td class="sslc-val-cell" id="cardRegNo">—</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="sslc-label-cell">Candidate's Full Name</td>
+                                                <td class="sslc-val-cell" id="cardStudentName">—</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="sslc-label-cell">Father's Name</td>
+                                                <td class="sslc-val-cell" id="cardFatherName">—</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="sslc-label-cell">Mother's Name</td>
+                                                <td class="sslc-val-cell" id="cardMotherName">—</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="sslc-label-cell">Candidate Age</td>
+                                                <td class="sslc-val-cell" id="cardAge">—</td>
+                                            </tr>
+                                        </table>
+
+                                        <div class="sslc-photo-box">
+                                            <div class="sslc-photo-avatar">👤</div>
+                                            <div>CANDIDATE<br>VERIFIED</div>
+                                        </div>
+                                    </div>
+
+                                    <table class="sslc-marks-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Allotted Campus / Center</th>
+                                                <th>Block / Room No.</th>
+                                                <th>Seating Row</th>
+                                                <th>Allotted Seat No.</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td id="cardCampus">—</td>
+                                                <td id="cardRoom">—</td>
+                                                <td id="cardRow">—</td>
+                                                <td class="seat-highlight-cell" id="cardSeat">—</td>
+                                                <td style="color:#15803d;">CONFIRMED</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+
+                                    <div class="sslc-seat-map-box">
+                                        <div class="sslc-map-title">Hall Seating Chart (Highlighted Box Indicates Allotted Desk)</div>
+                                        <div class="seat-grid" id="seatGrid"></div>
+                                    </div>
+
+                                    <div class="sslc-footer">
+                                        <div class="sig-block">
+                                            <div class="sig-line">Signature of Candidate</div>
+                                        </div>
+                                        <div class="sslc-seal">OFFICIAL<br>EXAM CELL<br>SEAL</div>
+                                        <div class="sig-block">
+                                            <div class="sig-line">Controller of Examinations</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="print-actions">
+                                <button class="btn-primary" onclick="window.print()">🖨️ Print SSLC-Format Hall Card</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: MASTER SEATING LIST -->
+                    <div id="directoryPanel" class="panel">
+                        <div class="table-controls">
+                            <input type="text" id="filterInput" placeholder="Search by Register No, Name, Father Name, Mother Name, or Room..." onkeyup="filterTable()">
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="dir-table">
+                                <thead>
+                                    <tr>
+                                        <th>Register No</th>
+                                        <th>Candidate Name</th>
+                                        <th>Father Name</th>
+                                        <th>Mother Name</th>
+                                        <th>Age</th>
+                                        <th>Room</th>
+                                        <th>Row / Seat</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="directoryBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: ADD ALLOTMENT -->
+                    <div id="adminPanel" class="panel">
+                        <h2>Add New Candidate Allotment Record</h2>
+                        <p style="color:#64748b; font-size:13.5px; margin-top:4px;">Enter candidate details to immediately generate an SSLC-style Hall Card.</p>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Register Number *</label>
+                                <input type="text" id="addReg" placeholder="e.g. 24CS120">
+                            </div>
+                            <div class="form-group">
+                                <label>Candidate Full Name *</label>
+                                <input type="text" id="addName" placeholder="e.g. Priya Menon">
+                            </div>
+                            <div class="form-group">
+                                <label>Father's Name *</label>
+                                <input type="text" id="addFather" placeholder="e.g. Harish Menon">
+                            </div>
+                            <div class="form-group">
+                                <label>Mother's Name *</label>
+                                <input type="text" id="addMother" placeholder="e.g. Geetha Menon">
+                            </div>
+                            <div class="form-group">
+                                <label>Age *</label>
+                                <input type="number" id="addAge" min="15" max="40" value="19">
+                            </div>
+                            <div class="form-group">
+                                <label>Campus / Block</label>
+                                <input type="text" id="addCampus" value="Main Campus - Block A">
+                            </div>
+                            <div class="form-group">
+                                <label>Room Number *</label>
+                                <input type="text" id="addRoom" placeholder="e.g. A-205">
+                            </div>
+                            <div class="form-group">
+                                <label>Row</label>
+                                <select id="addRow">
+                                    <option>Row 1</option>
+                                    <option>Row 2</option>
+                                    <option>Row 3</option>
+                                    <option>Row 4</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Seat Number (1–20)</label>
+                                <input type="number" id="addSeat" min="1" max="20" value="1">
+                            </div>
+                        </div>
+                        <button class="btn-primary" style="margin-top:18px;" onclick="addStudent()">Save Candidate Record</button>
+                        <div id="addToast" class="toast"></div>
+                    </div>
+                </div>
+
+                <script>
+                    let allRecordsCache = [];
+
+                    function updateClock() {
+                        const now = new Date();
+                        document.getElementById('liveClock').innerText = now.toLocaleDateString('en-IN', {
+                            weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+                        }) + ' • ' + now.toLocaleTimeString('en-IN');
+                    }
+                    setInterval(updateClock, 1000);
+                    updateClock();
+
+                    function switchTab(panelId, btn) {
+                        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                        document.getElementById(panelId).classList.add('active');
+                        btn.classList.add('active');
+                    }
+
+                    function quickSearch(reg) {
+                        document.getElementById('regInput').value = reg;
+                        searchSeat();
+                    }
+
+                    function clearSearch() {
+                        document.getElementById('regInput').value = '';
+                        document.getElementById('resultWrapper').style.display = 'none';
+                        document.getElementById('errorBox').style.display = 'none';
+                    }
+
+                    async function searchSeat() {
+                        const reg = document.getElementById('regInput').value.trim();
+                        const resultWrapper = document.getElementById('resultWrapper');
+                        const errorBox = document.getElementById('errorBox');
+
+                        resultWrapper.style.display = 'none';
+                        errorBox.style.display = 'none';
+                        if (!reg) return;
+
+                        const res = await fetch('/search?reg=' + encodeURIComponent(reg));
+                        const data = await res.json();
+
+                        if (res.ok) {
+                            document.getElementById('cardSerialNo').innerText = 'SL. NO: KSEAB-' + data.registerNumber;
+                            document.getElementById('cardIssueDate').innerText = 'DATE: ' + new Date().toLocaleDateString('en-GB');
+                            document.getElementById('cardRegNo').innerText = data.registerNumber;
+                            document.getElementById('cardStudentName').innerText = data.studentName;
+                            document.getElementById('cardFatherName').innerText = data.fatherName;
+                            document.getElementById('cardMotherName').innerText = data.motherName;
+                            document.getElementById('cardAge').innerText = data.age + ' YEARS';
+                            document.getElementById('cardCampus').innerText = data.campus;
+                            document.getElementById('cardRoom').innerText = data.roomNumber;
+                            document.getElementById('cardRow').innerText = data.row;
+                            document.getElementById('cardSeat').innerText = 'SEAT #' + data.seatNumber;
+
+                            renderSeatGrid(data.seatNumber);
+                            resultWrapper.style.display = 'block';
+                        } else {
+                            errorBox.innerText = "⚠️ " + data.error + ". Please contact the Exam Cell.";
+                            errorBox.style.display = 'block';
+                        }
+                    }
+
+                    function renderSeatGrid(assignedSeat) {
+                        const grid = document.getElementById('seatGrid');
+                        grid.innerHTML = '';
+                        const totalSeats = Math.max(20, assignedSeat);
+                        for (let i = 1; i <= totalSeats; i++) {
+                            const div = document.createElement('div');
+                            div.className = 'seat-box' + (i === assignedSeat ? ' assigned' : '');
+                            div.innerText = 'S-' + i;
+                            grid.appendChild(div);
+                        }
+                    }
+
+                    async function loadAllRecords() {
+                        const res = await fetch('/all');
+                        allRecordsCache = await res.json();
+                        renderTable(allRecordsCache);
+                    }
+
+                    function renderTable(list) {
+                        const tbody = document.getElementById('directoryBody');
+                        tbody.innerHTML = list.map(item => `
+                            <tr>
+                                <td><strong>${item.registerNumber}</strong></td>
+                                <td>${item.studentName}</td>
+                                <td>${item.fatherName}</td>
+                                <td>${item.motherName}</td>
+                                <td>${item.age}</td>
+                                <td>${item.roomNumber}</td>
+                                <td>${item.row} / <strong>#${item.seatNumber}</strong></td>
+                            </tr>
+                        `).join('');
+                    }
+
+                    function filterTable() {
+                        const q = document.getElementById('filterInput').value.toLowerCase();
+                        const filtered = allRecordsCache.filter(item =>
+                            item.registerNumber.toLowerCase().includes(q) ||
+                            item.studentName.toLowerCase().includes(q) ||
+                            item.fatherName.toLowerCase().includes(q) ||
+                            item.motherName.toLowerCase().includes(q) ||
+                            item.roomNumber.toLowerCase().includes(q)
+                        );
+                        renderTable(filtered);
+                    }
+
+                    async function addStudent() {
+                        const reg = document.getElementById('addReg').value.trim();
+                        const name = document.getElementById('addName').value.trim();
+                        const father = document.getElementById('addFather').value.trim();
+                        const mother = document.getElementById('addMother').value.trim();
+                        const age = document.getElementById('addAge').value;
+                        const campus = document.getElementById('addCampus').value.trim();
+                        const room = document.getElementById('addRoom').value.trim();
+                        const row = document.getElementById('addRow').value;
+                        const seat = document.getElementById('addSeat').value;
+                        const toast = document.getElementById('addToast');
+
+                        const query = new URLSearchParams({ reg, name, father, mother, age, campus, room, row, seat });
+                        const res = await fetch('/add?' + query.toString());
+                        const data = await res.json();
+
+                        toast.style.display = 'block';
+                        if (res.ok) {
+                            toast.style.background = '#dcfce7';
+                            toast.style.color = '#15803d';
+                            toast.innerText = `✓ Saved ${data.registerNumber} (${data.studentName}). Switch to Candidate Hall Card tab to view!`;
+                            document.getElementById('addReg').value = '';
+                            document.getElementById('addName').value = '';
+                            document.getElementById('addFather').value = '';
+                            document.getElementById('addMother').value = '';
+                        } else {
+                            toast.style.background = '#fef2f2';
+                            toast.style.color = '#dc2626';
+                            toast.innerText = '⚠️ ' + data.error;
+                        }
+                    }
+                </script>
+            </body>
+            </html>
+        """;
+    }
+}
