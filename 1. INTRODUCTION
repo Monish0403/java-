@@ -1,0 +1,242 @@
+1. INTRODUCTION 
+Educational institutions conduct examinations for many students across multiple campuses, buildings, 
+rooms, and seating rows. When students have to search for their allotted seats manually, they may face 
+confusion, delays, and crowding, especially before an examination begins. Staff may also need to 
+answer repeated questions about room and seat assignments. 
+The College Exam Seating Allotment Search System is a Java console application developed to help 
+students quickly find their examination seating details using their register number. The system stores 
+each student’s register number, name, campus, room number, row, and seat number. When a student 
+enters a register number, the application displays the matching allotment or gives a message if no record 
+is found. 
+The application is built using Core Java. It uses a HashMap to store and retrieve allotment records, and 
+the Scanner class to read register numbers entered by the user. The system runs in a loop, allowing 
+multiple students to search during one session. Typing EXIT closes the application. 
+The project supports faster access to seating information and can help reduce the effort required to direct 
+students to their examination rooms. 
+1.1 Objectives 
+The main objectives of the College Exam Seating Allotment Search System are: 
+1. To develop a simple Java application for searching examination seating allotments. 
+2. To identify student records using a unique register number. 
+3. To display the student’s name, campus, room number, row, and seat number. 
+4. To provide a clear message when a register number is not found. 
+5. To allow multiple searches during a single application session. 
+6. To provide an option to exit the application using the EXIT command. 
+1.2 Scope of the Project 
+The current scope of the system includes: 
+• Storing sample student allotment records in memory. 
+• Searching for an allotment by register number. 
+• Accepting input without regard to letter case by converting it to uppercase. 
+• Displaying the student’s seating information in a formatted output. 
+• Handling empty input and register numbers that are not found. 
+• Ending the search session when the user enters EXIT. 
+The current implementation is a standalone console application. Its sample records are stored in memory 
+and are not saved to a database or file. The data is available only while the program is running. 
+2. PROBLEM STATEMENT 
+Before examinations, students need to find their assigned campus, room, row, and seat. If this 
+information is only available through printed lists or staff assistance, students may spend time searching 
+1 
+manually or asking for directions. This can cause confusion and delays, particularly when many students 
+arrive at the same time. 
+Problem 
+Statement: 
+To design and develop a Java-based Exam Seating Allotment Search System that allows students to 
+enter their register number and quickly retrieve their examination seating details. 
+2.1 Proposed Solution 
+The proposed system provides a simple register-number search using a Java HashMap. Each register 
+number is used as a key associated with an ExamAllotment object containing the student’s seating 
+details. 
+When the application starts, it loads sample allotment records. The user enters a register number, and 
+the system searches the map for a matching record. If a match is found, the application displays the 
+student’s name, campus, room number, row, and seat number. If there is no match, it asks the student to 
+verify the register number or contact the Exam Cell. 
+The program continues accepting searches until the user enters EXIT. 
+3. SYSTEM DESIGN 
+3.1 System Architecture 
+The application is organized into two Java classes within the ExamAllotment package: 
+1. Search 
+and 
+user 
+interaction 
+— 
+ExamSearchSystem: 
+Contains the main method, displays prompts, reads user input, checks for the exit command, 
+and searches for allotment records. 
+2. Allotment 
+data 
+and 
+display 
+— 
+ExamAllotment: 
+Represents one student’s allotment. It stores the register number, student name, campus, room 
+number, row, and seat number, and provides a method to display those details. 
+The application uses a HashMap<String, ExamAllotment> to associate each register number with its 
+allotment object. This allows the program to look up a student’s record by register number. 
+3.2 System Modules 
+1. Sample 
+Data 
+Loads the sample student allotment records when the application starts. 
+2. Register 
+Number 
+Input 
+Module: 
+Module: 
+Prompts the user to enter a register number and converts the input to uppercase for case
+insensitive matching. 
+3. Allotment 
+Search 
+Module: 
+Uses the register number to search the HashMap for a corresponding ExamAllotment object. 
+4. Allotment 
+Display 
+Module: 
+Displays the student’s register number, name, campus, room, row, and seat number when a 
+match is found. 
+5. Invalid 
+Input 
+and 
+Not-Found 
+Handling 
+Module: 
+Prompts again if the input is empty and displays a message if no record matches the entered 
+register number. 
+2 
+6. Exit 
+Module: 
+Ends the program when the user enters EXIT. 
+3.3 Workflow of the System 
+1. The user launches the Exam Seating Allotment Search System. 
+2. The application loads the sample allotment records into a HashMap. 
+3. The program displays the kiosk title and prompts for a register number. 
+4. The user enters a register number. 
+5. If the input is empty, the application asks the user to enter a valid number. 
+6. If the register number exists, the application displays the student’s allotment details. 
+7. If the register number is not found, the application displays a message asking the user to verify 
+the number or contact the Exam Cell. 
+8. The application prompts for another register number. 
+9. When the user enters EXIT, the application displays a shutdown message and closes the 
+scanner. 
+3 
+4 
+ 
+3.4 Flow Diagram 
+The flow diagram represents the sequence of operations performed in the College Exam 
+Seating Allotment Search System, from launching the application and loading sample 
+allotment records to entering a register number and displaying the matching seating details. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+3.5 Object-Oriented Programming Concepts Used 
+The Exam Seating Allotment Search System uses the following object-oriented programming concepts: 
+• Encapsulation: The ExamAllotment class keeps student and seating details in private fields, 
+such as registerNumber, studentName, campus, roomNumber, row, and seatNumber. The 
+register number is accessed through the getRegisterNumber() method, and displayAllotment() 
+handles displaying the record’s details. 
+• Abstraction: The program separates allotment data from the search process. ExamAllotment 
+represents and displays one student’s allotment, while ExamSearchSystem loads records, 
+accepts input, and searches for matches. Methods such as loadSampleData() and addRecord() 
+hide the details of setting up the sample records. 
+• Inheritance: The current implementation does not explicitly use inheritance. Neither class 
+extends a custom or library class. 
+• Polymorphism: The current implementation does not explicitly use method overloading or 
+overriding. It uses standard Java methods such as HashMap.get() and Scanner.nextLine() 
+without defining polymorphic behavior of its own. 
+3.6 Technologies Used 
+1. Core Java (JDK): Implements the application logic and allotment record handling. 
+2. Java Collections Framework: HashMap stores allotment records using register numbers as 
+keys; Map is used as the collection interface. 
+3. Java Standard Input/Output: Scanner reads register numbers from the console, and 
+System.out.println() displays prompts, messages, and allotment details. 
+4. Java String methods: trim(), toUpperCase(), and equals() process input, handle letter case, 
+and check for the EXIT command. 
+5. Java compiler and runtime (javac / java): Compile and run the application. A Java IDE or 
+code editor may be used for development. 
+3.7 Java Classes & Components Used 
+The application is organized into two classes in the ExamAllotment package: 
+1. ExamSearchSystem 
+— 
+Main 
+and 
+search 
+class: 
+Contains the main() method and the HashMap that stores allotment records. It loads sample 
+data, reads user input, checks for empty input and the EXIT command, searches for records, 
+and handles results that are not found. 
+2. ExamAllotment 
+— 
+Data 
+model 
+class: 
+Represents one student’s exam seating allotment. It stores the register number, student name, 
+campus, room number, row, and seat number. Its constructor initializes these fields, 
+getRegisterNumber() returns the register number, and displayAllotment() prints the seating 
+details. 
+3. HashMap<String, 
+ExamAllotment>: 
+Stores each allotment object with its register number as the key, allowing the program to look 
+up a record by register number. 
+4. Scanner: 
+Reads the register number entered by the user through the console. 
+5 
+5. Map 
+interface: 
+Provides the declared type for allotmentMap, while HashMap provides its implementation. 
+OUTPUT SCREENSHOTS 
+The following screenshots demonstrate the working of the Metro card fare & Zone Calculator 
+=== COLLEGE EXAM SEATING KIOSK === 
+Enter Register Number (or type EXIT to quit): 24cs101 
+========================================== 
+EXAM SEATING ALLOTMENT            
+========================================== 
+Register No : 24CS101 
+Student Name: Aarav Sharma 
+Campus      
+: Main Campus - Block A 
+Room Number : A-204 
+Row
+         :
+ Row 2 
+Seat Number : 4 
+========================================== 
+Enter Register Number (or type EXIT to quit):  
+6 
+7 
+ 
+ 
+ 
+                                                  Fig 1.1 
+ 
+                                                     Fig 1.2 
+Fig 1.3 
+REFERENCES 
+1. Oracle. Java Documentation. https://docs.oracle.com/en/java/ 
+2. Oracle. Java Platform Standard Edition API Specification (java.util, 
+java.util.Scanner, and java.lang). https://docs.oracle.com/en/java/javase/ 
+3. Oracle. 
+The 
+Java 
+Tutorials: 
+https://docs.oracle.com/javase/tutorial/collections/ 
+4. Oracle. 
+The 
+Java 
+Tutorials: 
+Collections. 
+Basic 
+https://docs.oracle.com/javase/tutorial/essential/io/ 
+5. Oracle. 
+The 
+Java 
+Tutorials: 
+Classes 
+https://docs.oracle.com/javase/tutorial/java/javaOO/ 
+and 
+I/O. 
+Objects. 
+8 
